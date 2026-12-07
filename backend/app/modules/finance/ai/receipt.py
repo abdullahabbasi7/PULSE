@@ -1,0 +1,497 @@
+"""M5 receipt reader: OCR a photo of a bill, then pick out the total, date, supplier,
+currency and a suggested entry type.
+
+OCR: PaddleOCR's PP-OCRv4 detection and recognition models, run through RapidOCR on
+ONNX Runtime (no Paddle framework needed; the models ship inside the pip package).
+
+Field extraction:
+* Total amount: every number on the receipt is a candidate. A logistic-regression
+  ranker scores each one from layout and wording features (is "total" on the same line,
+  is it a subtotal, tax, cash or change line, how far down the receipt, how large
+  compared with the other amounts...) and the best one wins. It is trained on
+  generated receipts with OCR-style noise, because the largest number on a receipt is
+  often the cash handed over, not the total.
+* Date, currency, supplier and type: rules (regular expressions and keyword lists).
+
+Run `python -m app.modules.finance.ai.receipt` to train and print the test results.
+"""
+
+from __future__ import annotations
+
+import base64
+import random
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+import joblib
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+MODEL_FILE = "receipt_total_ranker.joblib"
+MAX_UPLOAD_BYTES = 6 * 1024 * 1024
+MAX_SIDE = 1600
+
+
+class ReceiptError(ValueError):
+    pass
+
+
+class OcrUnavailable(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------- image handling
+
+_DATA_URL = re.compile(r"^data:image/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$")
+
+
+def decode_receipt(data_url: str) -> tuple[bytes, np.ndarray]:
+    """Decode an uploaded photo, shrink it to at most 1600 px and re-encode it as JPEG,
+    so no EXIF data (location, camera) is stored. Returns (jpeg bytes, BGR image)."""
+    import cv2
+
+    match = _DATA_URL.match(data_url.strip())
+    if not match:
+        raise ReceiptError("Upload a JPEG, PNG or WebP photo of the receipt.")
+    try:
+        raw = base64.b64decode(match.group(2), validate=False)
+    except ValueError:
+        raise ReceiptError("The photo could not be read.") from None
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise ReceiptError("The photo is too large (maximum 6 MB).")
+    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ReceiptError("The photo could not be read.")
+    h, w = image.shape[:2]
+    if min(h, w) < 120:
+        raise ReceiptError("The photo is too small to read; take it closer to the receipt.")
+    scale = MAX_SIDE / max(h, w)
+    if scale < 1:
+        image = cv2.resize(image, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    ok, encoded = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        raise ReceiptError("The photo could not be processed.")
+    return encoded.tobytes(), image
+
+
+_engine = None
+
+
+def ocr_engine():
+    global _engine
+    if _engine is None:
+        try:
+            from rapidocr_onnxruntime import RapidOCR
+        except ImportError as error:  # optional dependency, see README
+            raise OcrUnavailable("The receipt reader is not installed on this server.") from error
+        _engine = RapidOCR()
+    return _engine
+
+
+@dataclass
+class Row:
+    tokens: list[str]
+    y: float  # centre, 0 = top of receipt, 1 = bottom
+    height: float  # relative to the median line height
+    conf: float = 1.0
+
+    @property
+    def text(self) -> str:
+        return " ".join(self.tokens)
+
+
+def ocr_rows(image: np.ndarray) -> list[Row]:
+    """Run OCR and group the text boxes into lines, top to bottom."""
+    result, _ = ocr_engine()(image)
+    boxes = []
+    for box, text, conf in result or []:
+        ys = [p[1] for p in box]
+        xs = [p[0] for p in box]
+        boxes.append((min(xs), (min(ys) + max(ys)) / 2, max(ys) - min(ys), text, float(conf)))
+    if not boxes:
+        return []
+    median_h = float(np.median([b[2] for b in boxes])) or 1.0
+    boxes.sort(key=lambda b: b[1])
+    lines: list[list[tuple]] = []
+    for b in boxes:
+        if lines and abs(b[1] - np.mean([x[1] for x in lines[-1]])) < 0.55 * median_h:
+            lines[-1].append(b)
+        else:
+            lines.append([b])
+    top, bottom = boxes[0][1], boxes[-1][1]
+    span = max(bottom - top, 1.0)
+    rows = []
+    for line in lines:
+        line.sort(key=lambda b: b[0])
+        rows.append(Row([b[3] for b in line], (np.mean([b[1] for b in line]) - top) / span,
+                        float(np.mean([b[2] for b in line])) / median_h, float(min(b[4] for b in line))))
+    return rows
+
+
+# ---------------------------------------------------------------- wording
+
+def _squash(text: str) -> str:
+    """Lower case without spaces: the OCR model often drops spaces ("GrandTotal")."""
+    return re.sub(r"[\s_:.\-]+", "", text.lower())
+
+
+TOTAL_WORDS = ("total", "amountdue", "balancedue", "payable", "netamount", "billamount", "topay", "amountpayable", "کل")
+STRONG_TOTAL = ("grandtotal", "nettotal", "totaldue", "totalamount", "netpayable", "totalpayable", "billtotal", "amountdue")
+NOT_TOTAL = ("subtotal", "sub-total", "beforetax", "itemstotal", "tax", "gst", "vat", "discount", "cash", "change",
+             "tendered", "received", "paid", "card", "tip", "service", "qty", "quantity", "items", "rate", "tel",
+             "phone", "ntn", "strn", "inv", "invoice", "bill#", "billno", "receipt", "token", "table", "cashier",
+             "balance:", "saving", "rounding", "customer", "mob", "fbr", "pos")
+CURRENCIES = (
+    (("pkr", "rs", "rs.", "rupees"), "PKR"), (("aed", "dhs", "dh", "dirham"), "AED"), (("usd", "us$", "$"), "USD"),
+    (("gbp", "£"), "GBP"), (("eur", "€"), "EUR"), (("inr", "₹"), "INR"), (("sar", "riyal"), "SAR"),
+    (("qar",), "QAR"), (("bdt", "tk", "৳"), "BDT"), (("kwd",), "KWD"), (("omr",), "OMR"), (("cad",), "CAD"),
+    (("aud",), "AUD"), (("myr", "rm"), "MYR"), (("try", "tl", "₺"), "TRY"),
+)
+KIND_WORDS = {
+    "fuel": ("petrol", "diesel", "fuel", "pso", "shell", "hascol", "attock", "litre", "ltr", "octane", "cng", "gasoline",
+             "adnoc", "enoc", "unleaded", "pump", "filling"),
+    "supplier_bill": ("meat", "mutton", "chicken", "beef", "rice", "flour", "atta", "ghee", "oil", "vegetable", "sabzi",
+                      "fruit", "spices", "masala", "wholesale", "traders", "supplies", "supplier", "dairy", "milk",
+                      "yogurt", "dahi", "kg", "crockery", "decor", "tent", "flowers", "bakery", "sweets"),
+    "petty_cash": ("tea", "chai", "taxi", "careem", "uber", "bykea", "stationery", "parking", "toll", "tape",
+                   "batteries", "snacks", "water", "ice", "rickshaw"),
+}
+
+_NUMBER = re.compile(r"(?<![\w/])(\d{1,3}(?:[,\s]\d{3})+(?:\.\d{1,3})?|\d+(?:\.\d{1,3})?)(?![\w/%])")
+_CURRENCY_TOKEN = re.compile(r"(rs\.?|pkr|aed|usd|gbp|eur|inr|sar|qar|kwd|[$£€₹])", re.I)
+
+
+def fix_digits(text: str) -> str:
+    """OCR often reads 0 as the letter O inside numbers ("3,8O1.80")."""
+    return re.sub(r"(?<=[\d,.])[Oo]|[Oo](?=[\d,.]\d)", "0", text)
+
+
+def amounts_in(text: str) -> list[float]:
+    """Money-looking numbers in a line: '58,012', 'Rs.1,250/-', '$12.99' (not dates or times)."""
+    cleaned = re.sub(r"/-", "", fix_digits(text))
+    cleaned = re.sub(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}", " ", cleaned)  # dates
+    cleaned = re.sub(r"\d{1,2}:\d{2}(:\d{2})?", " ", cleaned)  # times
+    cleaned = _CURRENCY_TOKEN.sub(" ", cleaned)
+    values = []
+    for m in _NUMBER.finditer(cleaned):
+        raw = m.group(1)
+        digits = re.sub(r"[,\s]", "", raw)
+        try:
+            value = float(digits)
+        except ValueError:
+            continue
+        if value <= 0 or len(digits.split(".")[0]) > 9:
+            continue
+        values.append(value)
+    return values
+
+
+MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}
+
+
+def _make_date(y: int, m: int, d: int) -> date | None:
+    if y < 100:
+        y += 2000
+    try:
+        found = date(y, m, d)
+    except ValueError:
+        return None
+    return found if 2000 <= found.year <= 2100 else None
+
+
+def find_date(rows: list[Row]) -> date | None:
+    """First readable date, preferring lines that say 'date'. Day-first (dd/mm/yyyy) unless
+    that is impossible, as on most receipts outside the United States."""
+    ordered = sorted(rows, key=lambda r: 0 if "date" in r.text.lower() else 1)
+    for row in ordered:
+        text = re.sub(r"\s*([/.,'-])\s*", r"\1", fix_digits(row.text).lower())
+        for m in re.finditer(r"(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})", text):
+            if d := _make_date(int(m[1]), int(m[2]), int(m[3])):
+                return d
+        for m in re.finditer(r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2}(?!\d))", text):
+            a, b, y = int(m[1]), int(m[2]), int(m[3])
+            if d := _make_date(y, b, a) or _make_date(y, a, b):
+                return d
+        for m in re.finditer(r"(\d{1,2})[-,\s]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-,'\s]?(\d{4}|\d{2}(?!\d))", text):
+            if d := _make_date(int(m[3]), MONTHS[m[2]], int(m[1])):
+                return d
+        for m in re.finditer(r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s]?(\d{1,2}),?\s?(\d{4})", text):
+            if d := _make_date(int(m[3]), MONTHS[m[1]], int(m[2])):
+                return d
+    return None
+
+
+def find_currency(rows: list[Row]) -> str | None:
+    text = " ".join(r.text for r in rows).lower()
+    for words, code in CURRENCIES:
+        for w in words:
+            if (w.isalpha() and re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", text)) or (not w.isalpha() and w in text):
+                return code
+    return None
+
+
+_NOT_VENDOR = re.compile(r"(date|time|tel|phone|ph[:#]|mob|ntn|strn|invoice|receipt|bill|cash memo|welcome|www|@|address|"
+                         r"\d{4,})", re.I)
+
+
+def find_vendor(rows: list[Row]) -> str | None:
+    for row in rows[:5]:
+        text = row.text.strip(" *-=#")
+        if len(re.findall(r"[^\W\d_]", text)) >= 3 and not _NOT_VENDOR.search(text) and not amounts_in(text):
+            return re.sub(r"\s+", " ", text)[:120]
+    return None
+
+
+def suggest_kind(rows: list[Row]) -> str:
+    text = _squash(" ".join(r.text for r in rows))
+    scores = {kind: sum(text.count(w) for w in words) for kind, words in KIND_WORDS.items()}
+    kind, best = max(scores.items(), key=lambda kv: kv[1])
+    return kind if best > 0 else "other_expense"
+
+
+# ---------------------------------------------------------------- total ranker
+
+FEATURES = ("total_word", "strong_total", "not_total", "y", "from_bottom", "share_of_max", "is_max", "decimals",
+            "height", "currency_on_line", "short_line", "label_above", "only_number", "big_count")
+
+
+@dataclass
+class Candidate:
+    value: float
+    row_index: int
+    features: list[float] = field(default_factory=list)
+
+
+def candidates(rows: list[Row]) -> list[Candidate]:
+    found = [(i, v) for i, r in enumerate(rows) for v in amounts_in(r.text)]
+    if not found:
+        return []
+    top = max(v for _, v in found)
+    n = len(rows)
+    out = []
+    for i, value in found:
+        row = rows[i]
+        sq = _squash(row.text)
+        above = _squash(rows[i - 1].text) if i > 0 else ""
+        letters = re.sub(r"[^a-z]", "", _CURRENCY_TOKEN.sub("", sq))
+        out.append(Candidate(value, i, [
+            float(any(w in sq for w in TOTAL_WORDS)),
+            float(any(w in sq for w in STRONG_TOTAL)),
+            float(any(w in sq for w in NOT_TOTAL)),
+            row.y,
+            (n - 1 - i) / max(n - 1, 1),
+            value / top,
+            float(value == top),
+            float(value != int(value)),
+            min(row.height, 3.0),
+            float(bool(_CURRENCY_TOKEN.search(row.text))),
+            float(len(row.tokens) <= 3),
+            float(any(w in above for w in TOTAL_WORDS) and not letters),
+            float(not letters),
+            float(value >= 10_000 and value == int(value) and len(str(int(value))) >= 7),
+        ]))
+    return out
+
+
+@dataclass
+class ReceiptFields:
+    total: float | None
+    date: date | None
+    vendor: str | None
+    currency: str | None
+    kind: str
+    confidence: float
+    text: list[str]
+    seconds: float = 0.0
+
+
+class ReceiptReader:
+    def __init__(self, model: LogisticRegression, metrics: dict):
+        self.model = model
+        self.metrics = metrics
+
+    def pick_total(self, rows: list[Row]) -> tuple[float | None, float]:
+        cands = candidates(rows)
+        if not cands:
+            return None, 0.0
+        probs = self.model.predict_proba(np.array([c.features for c in cands]))[:, 1]
+        best = int(np.argmax(probs))
+        return cands[best].value, float(probs[best])
+
+    def extract(self, rows: list[Row]) -> ReceiptFields:
+        total, confidence = self.pick_total(rows)
+        return ReceiptFields(total, find_date(rows), find_vendor(rows), find_currency(rows), suggest_kind(rows),
+                             round(confidence, 3), [r.text for r in rows])
+
+    def read(self, image: np.ndarray) -> ReceiptFields:
+        start = time.perf_counter()
+        fields = self.extract(ocr_rows(image))
+        fields.seconds = round(time.perf_counter() - start, 2)
+        return fields
+
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump({"model": self.model, "metrics": self.metrics}, path)
+
+    @classmethod
+    def load(cls, path: Path) -> ReceiptReader | None:
+        if not path.exists():
+            return None
+        try:
+            data = joblib.load(path)
+            return cls(data["model"], data["metrics"])
+        except Exception:
+            return None
+
+
+# ---------------------------------------------------------------- synthetic receipts
+
+VENDORS = ("Al-Rehman Meat Shop", "Bismillah Traders", "Shell Petrol Station", "PSO Service Station", "Metro Cash & Carry",
+           "Fresh Farm Dairy", "Karachi Spice House", "Gulf Catering Supplies LLC", "ADNOC Filling Station",
+           "Green Valley Vegetables", "City Flowers & Decor", "Royal Bakers", "Hassan Tent Service", "Bin Dawood Wholesale",
+           "Sunrise Stationers", "Al Madina Rice Mills", "The Crockery Store", "Northern Poultry", "Euro Foods Ltd",
+           "Main Street Hardware", "Careem", "Chai Khana")
+ITEMS = ("Mutton", "Chicken", "Beef", "Basmati rice", "Cooking oil", "Ghee", "Flour", "Tomatoes", "Onions", "Yogurt",
+         "Milk", "Spices", "Petrol Super", "Diesel", "Hi-Octane", "Tea", "Sugar", "Ice", "Water bottles", "Flowers",
+         "Napkins", "Foil trays", "Charcoal", "Gas cylinder", "Paper plates", "Disposable glasses", "Tape", "Batteries")
+TOTAL_LABELS = ("TOTAL", "Total", "Grand Total", "GRAND TOTAL", "Net Total", "Total Amount", "Amount Due", "Net Payable",
+                "Bill Total", "TOTAL DUE", "Balance Due", "Total Payable", "Amount Payable", "TOTAL (incl. tax)")
+SUB_LABELS = ("Sub Total", "Subtotal", "SUBTOTAL", "Total before tax", "Items total", "Gross Amount")
+
+
+def _money(value: float, style: dict, symbol: bool) -> str:
+    text = f"{value:,.{style['dp']}f}" if style["commas"] else f"{value:.{style['dp']}f}"
+    if symbol and style["symbol"]:
+        text = f"{style['symbol']}{text}" if style["prefix"] else f"{text} {style['symbol']}"
+    return text + ("/-" if style["slash"] else "")
+
+
+def generate_receipt(rng: random.Random) -> tuple[list[Row], dict]:
+    """One generated receipt as OCR lines, with its true total, date and vendor."""
+    dp = rng.choice([0, 0, 2, 2, 3])
+    style = {"dp": dp, "commas": rng.random() < 0.8, "prefix": rng.random() < 0.7, "slash": dp == 0 and rng.random() < 0.15,
+             "symbol": rng.choice(["Rs.", "Rs ", "PKR ", "AED ", "$", "£", "€", "SAR ", ""])}
+    scale = 10 ** rng.uniform(0, 3.5)
+    vendor = rng.choice(VENDORS)
+    day = date(2026, rng.randint(1, 12), rng.randint(1, 28))
+    date_text = rng.choice([f"{day:%d/%m/%Y}", f"{day:%d-%m-%Y}", f"{day:%Y-%m-%d}", f"{day:%d %b %Y}", f"{day:%d-%b-%y}",
+                            f"{day:%b %d, %Y}", f"{day:%d.%m.%y}"])
+    lines: list[list[str]] = [[vendor]]
+    if rng.random() < 0.7:
+        lines.append([rng.choice(["Shop 12, Main Bazaar", "Plot 4, Industrial Area", "Sheikh Zayed Road", "G-9 Markaz"])])
+    if rng.random() < 0.6:
+        lines.append([f"Tel: 0{rng.randint(300, 349)}-{rng.randint(1000000, 9999999)}"])
+    lines.append(rng.choice([[f"Date: {date_text}"], [f"Date: {date_text}", f"Inv# {rng.randint(100, 99999)}"],
+                             [date_text, f"{rng.randint(1, 12)}:{rng.randint(10, 59)} PM"]]))
+    if rng.random() < 0.4:
+        lines.append([f"Cashier: {rng.choice(['Ali', 'Sara', 'John', 'Bilal'])}", f"Table {rng.randint(1, 30)}"])
+    subtotal = 0.0
+    n_items = rng.randint(1, 8)
+    for _ in range(n_items):
+        qty = rng.randint(1, 40)
+        price = round(rng.uniform(0.5, 60) * scale, dp)
+        amount = round(qty * price, dp)
+        subtotal += amount
+        name = rng.choice(ITEMS)
+        lines.append(rng.choice([[f"{name} x{qty}", _money(amount, style, False)],
+                                 [name, str(qty), _money(price, style, False), _money(amount, style, False)],
+                                 [f"{qty} {name}", _money(amount, style, False)]]))
+    subtotal = round(subtotal, dp)
+    total = subtotal
+    if rng.random() < 0.5:
+        lines.append([f"Total Qty: {rng.randint(n_items, 60)}"])
+    extras = rng.random() < 0.65
+    if extras:
+        lines.append([rng.choice(SUB_LABELS), _money(subtotal, style, rng.random() < 0.3)])
+        if rng.random() < 0.6:
+            rate = rng.choice([5, 13, 16, 17, 18, 20])
+            tax = round(subtotal * rate / 100, dp)
+            total += tax
+            lines.append([f"{rng.choice(['GST', 'VAT', 'Sales Tax', 'Tax'])} {rate}%", _money(tax, style, False)])
+        if rng.random() < 0.3:
+            disc = round(subtotal * rng.choice([5, 10]) / 100, dp)
+            total -= disc
+            lines.append(["Discount", "-" + _money(disc, style, False)])
+        if rng.random() < 0.2:
+            svc = round(subtotal * 0.1, dp)
+            total += svc
+            lines.append(["Service charge 10%", _money(svc, style, False)])
+    total = round(total, dp)
+    label = rng.choice(TOTAL_LABELS)
+    if rng.random() < 0.12:
+        lines.append([label])
+        lines.append([_money(total, style, True)])
+    else:
+        lines.append([label, _money(total, style, rng.random() < 0.6)])
+    paid = rng.random()
+    if paid < 0.45:
+        step = 10 ** max(len(str(int(total))) - 2, 0)
+        cash = (int(total // step) + rng.randint(1, 5)) * step
+        lines.append([rng.choice(["Cash", "CASH", "Cash Tendered", "Received"]), _money(cash, style, False)])
+        lines.append([rng.choice(["Change", "CHANGE", "Balance"]), _money(round(cash - total, dp), style, False)])
+    elif paid < 0.65:
+        lines.append([rng.choice(["Card", "VISA ****1234", "Paid by card"]), _money(total, style, False)])
+    lines.append([rng.choice(["Thank you!", "Thank you for shopping", "No return without receipt", "Software by XYZ"])])
+
+    rows = []
+    n = len(lines)
+    for i, tokens in enumerate(lines):
+        if rng.random() < 0.5:  # the OCR model often loses spaces inside a box
+            tokens = [t.replace(" ", "") if not re.search(r"\d \w", t) else t for t in tokens]
+        if rng.random() < 0.3 and len(tokens) > 1:
+            tokens = [" ".join(tokens)]
+        if rng.random() < 0.02:
+            tokens = [t.replace("0", "O", 1) for t in tokens]
+        height = 1.0 + (rng.uniform(0.2, 0.8) if tokens and any("total" in t.lower() for t in tokens) and rng.random() < 0.3 else 0)
+        rows.append(Row(tokens, i / max(n - 1, 1), height * rng.uniform(0.9, 1.1)))
+    return rows, {"total": total, "date": day, "vendor": vendor}
+
+
+def train(seed: int = 11, n_train: int = 3000, n_test: int = 1000) -> ReceiptReader:
+    rng = random.Random(seed)
+    X, y = [], []
+    for _ in range(n_train):
+        rows, truth = generate_receipt(rng)
+        for c in candidates(rows):
+            X.append(c.features)
+            y.append(int(abs(c.value - truth["total"]) < 0.005))
+    model = LogisticRegression(max_iter=2000, C=3.0, class_weight="balanced")
+    model.fit(np.array(X), np.array(y))
+    reader = ReceiptReader(model, {})
+
+    hits = {"total": 0, "baseline_largest": 0, "baseline_last_total_word": 0, "date": 0, "vendor": 0}
+    for _ in range(n_test):
+        rows, truth = generate_receipt(rng)
+        fields = reader.extract(rows)
+        hits["total"] += fields.total is not None and abs(fields.total - truth["total"]) < 0.005
+        values = [v for r in rows for v in amounts_in(r.text)]
+        hits["baseline_largest"] += bool(values) and abs(max(values) - truth["total"]) < 0.005
+        word_rows = [v for r in rows if "total" in r.text.lower() for v in amounts_in(r.text)]
+        hits["baseline_last_total_word"] += bool(word_rows) and abs(word_rows[-1] - truth["total"]) < 0.005
+        hits["date"] += fields.date == truth["date"]
+        hits["vendor"] += (fields.vendor or "").replace(" ", "").lower() == truth["vendor"].replace(" ", "").lower()
+    reader.metrics = {
+        "method": "Logistic-regression ranker over number candidates (14 layout and wording features); rules for date, "
+                  "vendor, currency and type",
+        "data": f"{n_train} generated receipts for training, {n_test} for testing (text level, with OCR-style noise)",
+        "test_accuracy": {k: round(v / n_test, 3) for k, v in hits.items()},
+        "features": list(FEATURES),
+    }
+    return reader
+
+
+def train_and_save() -> ReceiptReader:
+    from app.core.config import settings
+
+    reader = train()
+    reader.save(Path(settings.ai_model_dir) / MODEL_FILE)
+    return reader
+
+
+if __name__ == "__main__":
+    import json
+
+    print(json.dumps(train_and_save().metrics, indent=2))

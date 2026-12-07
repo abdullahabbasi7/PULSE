@@ -14,6 +14,7 @@ export const NAV_ITEMS = [
   { to: '/inventory', label: 'Inventory', icon: 'box', section: 'modules', module: 'M2', roles: ['owner', 'manager', 'staff'] },
   { to: '/staff', label: 'Staff & Attendance', icon: 'badge', section: 'modules', module: 'M3', roles: ['owner', 'manager', 'accounts', 'staff'] },
   { to: '/concierge', label: 'WhatsApp Concierge', icon: 'phone', section: 'modules', module: 'M4', roles: ['owner', 'manager', 'staff'] },
+  { to: '/finance', label: 'Finance & Ledger', icon: 'wallet', section: 'modules', module: 'M5', roles: ALL },
   { to: '/team', label: 'Team Accounts', icon: 'users', section: 'admin', roles: ['owner', 'manager'] },
   { to: '/settings', label: 'Company Settings', icon: 'settings', section: 'admin', roles: ['owner'] },
 ]

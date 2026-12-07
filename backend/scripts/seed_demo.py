@@ -173,6 +173,9 @@ def main() -> None:
             # Demo companies are approved straight away (a real sign-up waits for a platform admin).
             set_company_status(company_id, "active", "Demo company")
             print(f"Seeded {spec['name']}")
+    from scripts.seed_finance_demo import main as seed_finance  # M5 ledger demo
+
+    seed_finance()
     create_admin(PLATFORM_ADMIN_EMAIL, "Platform Admin", PASSWORD)
     print(f"\nPlatform admin (approves new companies at /platform): {PLATFORM_ADMIN_EMAIL}")
     print("Demo only. On a live server, create your own admin with scripts.create_platform_admin.")

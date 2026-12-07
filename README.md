@@ -71,6 +71,7 @@ You need Python 3.12, Node 22 and PostgreSQL 16.
    python -m venv .venv
    .venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
    pip install -r requirements.txt
+   pip install --no-deps rapidocr_onnxruntime==1.4.4   # M5 receipt reader (optional)
    copy ..\.env.example .env       # macOS/Linux: cp ../.env.example .env
    alembic upgrade heads
    python -m scripts.seed_demo
@@ -152,6 +153,7 @@ The database enforces this too: the app's own database role cannot change a comp
 | M2 | Equipment predictor: how many plates, glasses, chafing dishes and so on to send | Gradient-boosted regression per category, trained on simulated past events | 5.9% weighted error against 31.2% for the usual rule of thumb (81% lower) |
 | M3 | Face check-in with anti-spoofing | YuNet face detector, SFace embeddings (cosine match), head-turn liveness challenge | A still photo or screen fails the liveness check; only embeddings are stored, never photos |
 | M4 | WhatsApp concierge: answers clients in English, Urdu and Roman Urdu from the company's own knowledge base, collects event details, hands over to staff | Rule-based language detection; TF-IDF + logistic regression intents; pgvector retrieval with multilingual n-gram/concept vectors and re-ranking; M1 tagger for event details; optional Claude answer writer | Intents 0.889 accuracy (keyword baseline 0.689); language 1.00; retrieval hit@1 0.912 (word TF-IDF 0.588). See [docs/m4-concierge](docs/m4-concierge/README.md) |
+| M5 | Finance ledger: reads receipt photos into the entry form and flags unusual payments and claims | PP-OCRv4 (PaddleOCR models on ONNX Runtime) + logistic-regression total ranker; Isolation Forest on currency-free features plus three rules | Receipt photos: total 83%, date 94%, supplier 92%. Anomalies: F1 0.80 against 0.20 for the "3x usual" rule. See [docs/m5-finance-ledger.md](docs/m5-finance-ledger.md) |
 
 ## Project layout
 

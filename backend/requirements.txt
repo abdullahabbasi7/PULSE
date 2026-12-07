@@ -16,6 +16,16 @@ joblib==1.6.0
 opencv-python-headless==4.10.0.84
 # M4 concierge: optional Claude answers (only used when CONCIERGE_LLM=claude)
 anthropic==2.17.0
+# M5 receipt reader: PP-OCRv4 models on ONNX Runtime. rapidocr_onnxruntime itself is installed
+# with --no-deps (see Dockerfile), because it asks for opencv-python, which clashes with the
+# headless OpenCV above. These are its other dependencies.
+onnxruntime==1.32.0
+pyclipper==1.4.0
+shapely==2.2.0
+PyYAML==6.0.4
+pillow==13.0.0
+six==1.17.0
+tqdm==4.70.1
 
 # Tests
 pytest==8.3.4
