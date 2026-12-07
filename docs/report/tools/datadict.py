@@ -81,14 +81,14 @@ DETAIL = [
  ("companies", "is the root of multi-tenancy. Every other company table points to it, and its status decides whether the company's users can sign in."),
  ("users", "holds the accounts of a company's owner, managers, staff, drivers and accounts team, with the sign-in lock fields."),
  ("bookings", "is the main table of Module 1. It keeps each event with its client, date, venue, guests, price and status, and since Increment 3 the charge for broken or lost equipment."),
- ("inventory_items", "is the stock list of Module 2. Each item has a QR token, the quantity owned, an alert level and a replacement price."),
- ("staff_members", "is the workforce registry used by Module 3 and Module 5. It records the consent to face check-in and the daily wage."),
- ("attendance_logs", "stores every check-in and check-out, how it was verified and the face match and liveness scores."),
- ("conversations", "holds one WhatsApp conversation per client phone number for Module 4, with the details collected so far and the reason for any hand-off."),
  ("ledger_entries", "is the append-only ledger of Module 5. Each entry names a party, may be linked to an event and carries the anomaly score and its reasons."),
  ("fleet_trips", "holds the trips of Module 6, each with a vehicle, a driver, a start place and the planned and actual times."),
 ]
 PURPOSE = {
+ "inventory_items": "Stock items with QR token, quantities, alert level and replacement price",
+ "staff_members": "Workforce registry with consent and daily wage",
+ "attendance_logs": "Check-ins and check-outs with match and liveness scores",
+ "conversations": "One WhatsApp conversation per client phone number",
  "platform_admins": "Accounts of the PULSE team who review companies",
  "clients": "Clients of a company, with phone and notes",
  "booking_history": "Every change made to a booking",
@@ -138,14 +138,14 @@ out = []
 for t, intro in DETAIL:
     tt = esc(t)
     out.append(f"The \\texttt{{{tt}}} table (Table~\\ref{{tab:dd-{t.replace('_','-')}}}) {intro}\n")
-    out.append(f"\\begin{{datatable}}{{\\texttt{{{tt}}} Table}}{{tab:dd-{t.replace('_','-')}}}\n")
+    out.append(f"\\begin{{datatable}}{{{tt} Table}}{{tab:dd-{t.replace('_','-')}}}\n")
     for c, ty, ln, de, nu in cols[t]:
         desc = TABLE_NOTES.get(t, {}).get(c) or D.get(c, "")
-        out.append(f"\\tn{{{c}}} & {esc(desc)} & {ty} & {ln} & {default(de)} & {'Y' if nu == 'NO' else 'N'}\\\\ \\hline\n")
+        out.append(f"{esc(c)} & {esc(desc)} & {ty} & {ln} & {default(de)} & {'Y' if nu == 'NO' else 'N'}\\\\\n")
     out.append("\\end{datatable}\n")
-    out.append(f"\\begin{{keytable}}{{Keys of the \\texttt{{{tt}}} Table}}{{tab:keys-{t.replace('_','-')}}}\n")
+    out.append("\\begin{keytable}\n")
     for cs, label in sorted(keys[t], key=lambda k: order.get(k[1], 2)):
-        out.append(f"\\tn{{{t}}} & \\tn{{{cs}}} & {label}\\\\ \\hline\n")
+        out.append(f"{tt} & {esc(cs)} & {label}\\\\\n")
     out.append("\\end{keytable}\n\n")
 
 shown = {t for t, _ in DETAIL}
@@ -153,7 +153,7 @@ out.append("Table~\\ref{tab:dd-others} lists the other tables. They follow the s
 out.append("\\begin{othertable}{Other Tables}{tab:dd-others}\n")
 for t in cols:
     if t in shown or t == "alembic_version": continue
-    out.append(f"{esc(t)} & {esc(PURPOSE[t])} & {len(cols[t])}\\\\ \\hline\n")
+    out.append(f"{esc(t)} & {esc(PURPOSE[t])} & {len(cols[t])}\\\\\n")
 out.append("\\end{othertable}\n")
 missing = sorted({c for t, _ in DETAIL for c, *_ in cols[t] if c not in D})
 assert not missing, missing

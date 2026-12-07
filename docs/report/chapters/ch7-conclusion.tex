@@ -10,14 +10,14 @@ Table~\ref{tab:objectives} compares the outcome with the objectives set in Secti
 \centering
 \small
 \caption{Objectives and Outcomes}\label{tab:objectives}
-\begin{tabular}{|P{5.2cm}|P{7.4cm}|P{1.6cm}|}
-\hline
+\begin{tabular}{P{5.2cm}P{7.4cm}P{1.6cm}}
+\hline\hline
 \textbf{Objective} & \textbf{Outcome} & \textbf{Status}\\ \hline
-Multi-tenant platform with approval and tested isolation & Companies join through an approval queue; isolation tested in every module and checked directly in the database across 86 companies and 23 tables (IT-07, ST-01) & Met\\ \hline
-Account protection & Password strength rules, sign-in by email or mobile number, lock after five failed tries (UT-03, UT-04) & Met\\ \hline
-Modules 1--3 by the mid-term, 4--6 by the end of FYP-I & All six built, merged and tested & Met\\ \hline
-F1-score of at least 0.85 on inquiry extraction & Entity F1-score 0.997 on 800 generated messages; 98.6\% of fields correct on 20 handwritten messages & Met\\ \hline
-Face check-in with false acceptance below 1\% and photos blocked & Still photos held to the camera are rejected; the false acceptance rate has not yet been measured on real staff (Section~\ref{sec:far}) & Partly met\\ \hline
+Multi-tenant platform with approval and tested isolation & Companies join through an approval queue; isolation tested in every module and checked directly in the database across 86 companies and 23 tables (IT-05, ST-01) & Met\\
+Account protection & Password strength rules, sign-in by email or mobile number, lock after five failed tries (UT-02, UT-03) & Met\\
+Modules 1--3 by the mid-term, 4--6 by the end of FYP-I & All six built, merged and tested & Met\\
+F1-score of at least 0.85 on inquiry extraction & Entity F1-score 0.997 on 800 generated messages; 98.6\% of fields correct on 20 handwritten messages & Met\\
+Face check-in with false acceptance below 1\% and photos blocked & Still photos held to the camera are rejected; the false acceptance rate has not yet been measured on real staff (Section~\ref{sec:far}) & Partly met\\
 Equipment estimates better than multiplying by guests & Weighted error 5.9\% against 31.2\% for the rule of thumb & Met\\ \hline
 \end{tabular}
 \end{table}
@@ -27,12 +27,12 @@ Several lessons came out of the work. The first is that simple, well-chosen mode
 \section{Limitations}\label{sec:limitations}
 
 \begin{itemize}
-  \item \textbf{Concurrency.} With 100 requests at the same moment, 35 failed after a 30-second wait because the database connection pool is smaller than the server's thread pool (ST-13). Up to 30 requests at once are handled well within the targets.
+  \item \textbf{Concurrency.} With 100 requests at the same moment, 35 failed after a 30-second wait because the database connection pool is smaller than the server's thread pool (ST-07). Up to 30 requests at once are handled well within the targets.
   \item \textbf{Face check-in.} The false acceptance rate has not been measured on real staff. The head-turn liveness check rejects a still photo but would not stop a replayed video of the person turning their head.
   \item \textbf{Data.} The models of Modules 1, 2, 5 and 6 were trained and tested on generated or simulated data, and the concierge's test questions were written by the team. The receipt reader has not been tested on real receipts.
   \item \textbf{WhatsApp.} The concierge has been tested with signed test payloads and the built-in simulator. It has not yet been run against a live WhatsApp Business number.
   \item \textbf{Maps.} The live map and route planner depend on OpenStreetMap tiles, which the backend fetches and caches, and on drivers keeping the web app open on their phones. A phone that locks its screen stops sending positions.
-  \item \textbf{Untested non-functional requirements.} Map update time, app load time on 4G and usability with venue staff are designed as tests but have not been run (ST-14, ST-15, ST-18).
+  \item \textbf{Untested non-functional requirements.} Map update time and usability with venue staff are designed as tests but have not been run (ST-08, ST-11).
 \end{itemize}
 
 \section{Future Work}\label{sec:futurework}
@@ -41,7 +41,7 @@ Several lessons came out of the work. The first is that simple, well-chosen mode
 
 \paragraph{Work carried over from FYP-I.}
 \begin{itemize}
-  \item Fix the connection pool so that the API handles 100 users at once, then run ST-13 again.
+  \item Fix the connection pool so that the API handles 100 users at once, then run ST-07 again.
   \item Make the two tests that read today's date in UTC use the company's time zone, so the suite passes at any hour.
   \item Measure the face false acceptance rate on at least 300 impostor attempts at a partner firm, using the protocol in Section~\ref{sec:far}, and add a liveness check that resists replayed video.
   \item Test the receipt reader on real receipts and the concierge on real client messages, collected with consent, and retrain where the results fall short.

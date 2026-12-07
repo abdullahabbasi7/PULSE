@@ -119,10 +119,10 @@ def items(xs):
         return f" {esc(xs[0])}\n\n"
     return "\n\\begin{enumerate}[nosep]\n" + "".join(f"  \\item {esc(x)}\n" for x in xs) + "\\end{enumerate}\n"
 
-SHORT = {"UC04", "UC06", "UC13", "UC16", "UC19"}  # simple tasks, named in the diagrams only
+FULL = {"UC01", "UC03", "UC05", "UC07", "UC10", "UC11", "UC14", "UC17"}  # described in full; the rest are named in the diagrams
 out = []
 for uid, title, actors, kind, frs, brief, basic, alt, pre, post, exc in UC:
-    if uid in SHORT:
+    if uid not in FULL:
         continue
     out.append(f"\\subsection{{{uid}: {esc(title)}}}\\label{{uc:{uid.lower()}}}\n")
     out.append(f"\\textbf{{Actors:}} {esc(actors)}. \\textbf{{Type:}} {kind}. \\textbf{{Requirements:}} {frs}.\\\\\n")
@@ -130,4 +130,4 @@ for uid, title, actors, kind, frs, brief, basic, alt, pre, post, exc in UC:
     out.append(f"\\textbf{{Alternative Flow:}}{items(alt)}\\textbf{{Pre-condition:}}{items(pre)}")
     out.append(f"\\textbf{{Post-condition:}}{items(post)}\\textbf{{Exceptional Scenarios:}}{items(exc)}\n")
 Path(__file__).resolve().parents[1].joinpath("chapters/ch4-ucdesc.tex").write_text("".join(out))
-print(len(UC) - len(SHORT), "use cases described")
+print(len(FULL), "use cases described")

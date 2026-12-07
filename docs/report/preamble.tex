@@ -25,6 +25,17 @@
 \usepackage[hidelinks]{hyperref}
 \urlstyle{same}
 \pagestyle{headings}
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{8pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 2pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{6pt}{1em}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
 
 \newcommand{\cmark}{\ding{51}}
 \newcommand{\xmark}{\ding{55}}
@@ -41,54 +52,57 @@
   \subsection{#1: #2}}{}
 \newcommand{\ucfield}[1]{\par\noindent\textbf{#1}\ }
 
-% Test-case tables: Test Case | Objective | Steps | Data | Expected | Result
+% Tables in the department style: a double rule (two thin lines) on top, a bold
+% header row, one rule under the header and one at the bottom, no vertical lines.
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newenvironment{testtable}[2]{%
-  \small
-  \begin{longtable}{|P{1.1cm}|P{2.3cm}|P{4.4cm}|P{2.2cm}|P{2.9cm}|P{1.1cm}|}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\toprl}{\hline\hline}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\renewcommand{\arraystretch}{1.15}
+% \stdlongtable{colspec}{caption}{label}{header row}{number of columns}
+\newcommand{\lthead}[4]{%
   \caption{#1}\label{#2}\\
-  \hline \textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/ Fail}\\ \hline
+  \toprl #3\\ \hline
   \endfirsthead
-  \multicolumn{6}{l}{\textit{Table \thetable{} -- continued from previous page}}\\ \hline
-  \textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/ Fail}\\ \hline
+  \multicolumn{#4}{l}{\small\textit{Table \thetable{} -- Continued from previous page}}\\
+  \toprl #3\\ \hline
   \endhead
-  \hline \multicolumn{6}{r}{\textit{Continued on next page}}\\
+  \hline \multicolumn{#4}{r}{\small\textit{Continued on next page}}\\
   \endfoot
   \hline
-  \endlastfoot}{\end{longtable}\normalsize}
+  \endlastfoot}
 
-% Data dictionary tables: Field | Description | Type | Default | Not Null
+% Test-case tables: Test Case | Test Objective | Test Steps | Test Data | Expected Results | Pass/Fail
+\newenvironment{testtable}[2]{%
+  \footnotesize
+  \begin{longtable}{P{1.0cm}P{2.3cm}P{4.4cm}P{2.3cm}P{2.8cm}P{1.3cm}}
+  \lthead{#1}{#2}{\textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/Fail}}{6}}{\end{longtable}\normalsize}
+
+% Schema tables: Field Name | Description | Type | Length | Default | Not Null
 \newenvironment{datatable}[2]{%
-  \small
-  \begin{longtable}{|P{3.1cm}|P{4.6cm}|P{1.8cm}|P{1.2cm}|P{2.5cm}|P{1.0cm}|}
-  \caption{#1}\label{#2}\\
-  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Length} & \textbf{Default} & \textbf{Not Null}\\ \hline
-  \endfirsthead
-  \multicolumn{6}{l}{\textit{Table \thetable{} -- continued from previous page}}\\ \hline
-  \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Length} & \textbf{Default} & \textbf{Not Null}\\ \hline
-  \endhead
-  \hline
-  \endlastfoot}{\end{longtable}\normalsize}
-\newenvironment{keytable}[2]{%
-  \small
-  \begin{longtable}{|P{4.2cm}|P{5.6cm}|P{4.2cm}|}
-  \caption{#1}\label{#2}\\
-  \hline \textbf{Table Name} & \textbf{Field Name} & \textbf{Key Type}\\ \hline
-  \endfirsthead
-  \hline \textbf{Table Name} & \textbf{Field Name} & \textbf{Key Type}\\ \hline
-  \endhead
-  \hline
-  \endlastfoot}{\end{longtable}\normalsize}
+  \footnotesize
+  \begin{longtable}{P{3.2cm}P{4.9cm}C{1.7cm}C{1.2cm}C{2.0cm}C{1.1cm}}
+  \lthead{#1}{#2}{\textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Length} & \textbf{Default} & \textbf{Not Null}}{6}}{\end{longtable}\normalsize}
+
+% Keys table under each schema table: no caption, centred, "Keys" over the columns.
+\newenvironment{keytable}{%
+  \begin{center}\footnotesize
+  \begin{tabular}{lll}
+  \toprl \multicolumn{3}{c}{\textbf{Keys}}\\ \hline
+  \textbf{Table Name} & \textbf{Fieldname} & \textbf{Key Type}\\ \hline}{%
+  \hline\end{tabular}\end{center}}
+
 \newenvironment{othertable}[2]{%
-  \small
-  \begin{longtable}{|P{4.2cm}|P{8.2cm}|P{1.6cm}|}
-  \caption{#1}\label{#2}\\
-  \hline \textbf{Table Name} & \textbf{Purpose} & \textbf{Columns}\\ \hline
-  \endfirsthead
-  \hline \textbf{Table Name} & \textbf{Purpose} & \textbf{Columns}\\ \hline
-  \endhead
-  \hline
-  \endlastfoot}{\end{longtable}\normalsize}
+  \footnotesize
+  \begin{longtable}{P{3.6cm}P{9.2cm}C{1.4cm}}
+  \lthead{#1}{#2}{\textbf{Table Name} & \textbf{Purpose} & \textbf{Fields}}{3}}{\end{longtable}\normalsize}
+
+% Requirement tables: Requirement ID | Description
+\newenvironment{reqtable}[2]{%
+  \footnotesize
+  \begin{longtable}{P{2.0cm}P{12.4cm}}
+  \lthead{#1}{#2}{\textbf{Requirement ID} & \textbf{Description}}{2}}{\end{longtable}\normalsize}
+\newcommand{\reqgroup}[1]{\multicolumn{2}{l}{\textbf{#1}}\\}
 
 % --- Diagram helpers -------------------------------------------------------
 % ER entity: \entity{name}{at}{title}{attr1\\attr2...}
@@ -129,3 +143,4 @@
 \usepackage{etoolbox}
 \AtBeginEnvironment{longtable}{\singlespacing}
 \AtBeginEnvironment{tabular}{\singlespacing}
+\renewcommand*{\bibfont}{\small}

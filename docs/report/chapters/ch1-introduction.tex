@@ -17,10 +17,6 @@ Catering and event management depends on manual labour more than almost any othe
 
 \textbf{Proposed Solution:} PULSE (Predictive Unified Logistics for Smart Events: An AI-Driven Management Platform for Catering Enterprises) is a multi-tenant platform that companies use over the web on a Software-as-a-Service (SaaS) basis. A catering or event company in any part of the country, or of the world, can ask for a workspace. The PULSE platform team checks the request, and once it is approved the company gets its own private workspace, kept apart from all other companies at the database level. Its people sign in with the email address or mobile number registered for them. The workspace contains twelve connected modules that follow an event from the client's first message to the last payment. Each module uses a particular AI technique to automate a decision that companies currently make by guessing.
 
-\textbf{Broader Implications:} PULSE saves time, but it also changes how these companies run. Decisions are based on records instead of memory, people are held accountable through checks instead of trust, and knowledge that used to sit with a few senior employees moves into a shared system that a new hire can use on the first day. Most firms in this industry are small or medium-sized, and until now this kind of digital change has mostly been available to large organisations.
-
-\textbf{Call to Action:} Caterers do not need one more standalone booking calendar or tracker. They need a single connected system with built-in intelligence that their staff can actually use. The rest of this report explains how PULSE meets that need. This chapter sets out its purpose, scope, objectives and users. Chapter~\ref{ch:background} reviews existing systems and the development approach, Chapter~\ref{ch:srs} specifies the requirements, Chapter~\ref{ch:sds} gives the software design, Chapter~\ref{ch:interfaces} shows the user interfaces and the physical database design, Chapter~\ref{ch:testplan} gives the test plan and its results, and Chapter~\ref{ch:conclusion} closes with the conclusion and future work.
-
 \section{Product Purpose}
 \textbf{Core Objective:} PULSE aims to give each catering and event management company one system, with AI built in, that links client demand, work in the field and business records. It takes the place of the current mix of WhatsApp chats, phone calls, registers and spreadsheets, so that everyone in the company looks at the same booking, the same stock and the same schedule at the same moment.
 
@@ -35,8 +31,6 @@ Catering and event management depends on manual labour more than almost any othe
 \end{itemize}
 
 \textbf{Alignment with Project Goals:} This is the final year project of a BS Artificial Intelligence degree, so the AI in PULSE is part of the daily work and not an extra added at the end. Every module pairs a practical function that caterers depend on with a model that takes over or improves one decision. As a result, each group member builds, trains, measures and presents a working model of their own on realistic company data.
-
-\textbf{Improvement and Impact:} Compared with the manual process used today, PULSE gets a client from inquiry to quotation faster, stops resource clashes before a booking is confirmed, links every missing item to an event and a person, replaces registers with face-recognition attendance that is actually verified, and gives owners a record of every payment that can be audited. In every case the AI makes a recommendation and the company's staff approve it. Decisions improve, but the people responsible for them stay in control.
 
 \section{Product Scope}\label{sec:scope}
 \textbf{Core Functionality:} PULSE handles the full operation of a company that caters and runs events away from its own premises. A new company submits a request for a workspace, and the platform team reviews it. When the request is approved, the company's owner signs in, sets up the workspace and adds the team. After that, the company's work goes through four phases, all of which the platform supports:
@@ -59,110 +53,38 @@ Catering and event management depends on manual labour more than almost any othe
 
 \textbf{Integration and Compatibility:} PULSE connects to the channels that caterers already use. Clients contact a company on its WhatsApp number through the WhatsApp Business Platform, maps are drawn with OpenStreetMap, and quotations, invoices and similar documents are exported as PDF files. Mobile numbers can be entered in local or international format, so sign-in works the same way for companies in any country. Role-based access control limits each person to the modules that fit their role, and the REST API leaves room for more integrations later.
 
-\textbf{Evolution and Future Enhancements:} The platform is multi-tenant from day one, so a new company is added as a new tenant with no code changes, and the hosted service can expand as more companies sign up and more events are run. Planned future work includes native mobile apps, online payment gateways, a client portal, a marketplace where clients can find subscribing caterers, and support for more languages and markets.
+\textbf{Modules:} Table~\ref{tab:modulelist} lists the twelve modules and the optional chatbot with their main features.
 
-\subsection*{Modules}
-\begin{itemize}
-  \item \textbf{Module 1: Event Booking Engine \& Live Event Board}
-  \begin{itemize}
-    \item Client records and bookings, from the first inquiry to completion.
-    \item A history of every change made to a booking.
-    \item A warning when a venue is already booked for the same time.
-    \item An AI inquiry reader for messages in English and Roman Urdu.
-    \item A live board with the progress of every event on the day.
-  \end{itemize}
-  \item \textbf{Module 2: QR-Based Inventory \& Crockery Custody Tracker}
-  \begin{itemize}
-    \item A register of crockery, furniture, canopies, lighting and generators.
-    \item QR labels scanned with the phone camera when items go out and come back.
-    \item A record of broken and lost items and the person responsible, with the replacement cost charged to the client.
-    \item Alerts for low stock and for items that have not been returned.
-    \item AI prediction of the equipment each event will need, adjusted to what the company actually sends out.
-  \end{itemize}
-  \item \textbf{Module 3: Face-Recognition Attendance \& Workforce Registry}
-  \begin{itemize}
-    \item Staff profiles with designation, wage and consent.
-    \item Face registration from guided webcam photos (front, chin up, left and right), saved as embeddings.
-    \item Check-in and check-out using the browser camera.
-    \item A liveness check that rejects printed photos and photos shown on a screen.
-    \item A daily attendance sheet and a wages export.
-  \end{itemize}
-  \item \textbf{Module 4: LLM-Augmented RAG Event Concierge}
-  \begin{itemize}
-    \item A chat assistant on the company's WhatsApp number.
-    \item Reads English, Urdu and Roman Urdu.
-    \item Answers using the company's own menus and terms.
-    \item Passes the chat to a staff member when needed.
-  \end{itemize}
-  \item \textbf{Module 5: Financial Ledger with OCR \& Anomaly Detection}
-  \begin{itemize}
-    \item A ledger of payments, bills, wages, fuel and petty cash.
-    \item Each entry tied to an event and a person.
-    \item Invoices, receipts and bank transfer slips read from photos, with the bank, charges and direction of payment.
-    \item Unusual payments and expense claims flagged.
-  \end{itemize}
-  \item \textbf{Module 6: Fleet Telemetry \& Route Optimisation}
-  \begin{itemize}
-    \item Vehicle positions shown live on a map.
-    \item The next destination sent to each driver's phone.
-    \item Arrival estimates and alerts for late vehicles.
-    \item Route planning across several venues, with any address found by searching the map.
-  \end{itemize}
-  \item \textbf{Module 7: Quotation \& Menu Recommendation Engine}
-  \begin{itemize}
-    \item Itemised quotations built from menus, add-ons and transport rates.
-    \item A price estimate for custom requests.
-    \item Menu and dish suggestions based on past orders.
-  \end{itemize}
-  \item \textbf{Module 8: Constraint-Based Resource Allocation Optimiser}
-  \begin{itemize}
-    \item Availability of staff, vehicles and items for each time slot.
-    \item Automatic assignment of resources across events on the same day.
-    \item A feasibility check before a booking is confirmed.
-    \item Duty rosters for each event.
-  \end{itemize}
-  \item \textbf{Module 9: Deep-Learning Kitchen Demand Forecaster}
-  \begin{itemize}
-    \item A forecast of how much of each dish to cook.
-    \item Based on guest count, event type and season.
-    \item A model tuned to each company's own history.
-    \item Purchase lists and records of leftovers.
-  \end{itemize}
-  \item \textbf{Module 10: Generative AI Venue Decor Designer}
-  \begin{itemize}
-    \item Decoration designs generated on a photo of the venue.
-    \item Design changes made through text instructions.
-    \item An item list and cost for each design, taken from company stock.
-    \item Search across past decorations.
-  \end{itemize}
-  \item \textbf{Module 11: Marketing \& Client Care Automation}
-  \begin{itemize}
-    \item Follow-ups on quotations and seasonal offers sent over WhatsApp.
-    \item Social media posts in English and Urdu.
-    \item Analysis of client feedback after every event.
-  \end{itemize}
-  \item \textbf{Module 12: Owner Command Dashboard \& Reports}
-  \begin{itemize}
-    \item A live view of events, payments, staff and vehicles.
-    \item The profit of each event.
-    \item A forecast of busy seasons and grouping of clients.
-    \item Daily summaries and reports that can be exported.
-  \end{itemize}
-  \item \textbf{Optional: Agentic Operations Chatbot}
-  \begin{itemize}
-    \item Carries out tasks in any module when asked.
-    \item Answers questions using live business data.
-    \item Asks for confirmation before making any change and logs each action.
-  \end{itemize}
-\end{itemize}
+\begin{longtable}{P{4.6cm}P{9.8cm}}
+\caption{Modules of PULSE}\label{tab:modulelist}\\
+\hline\hline \textbf{Module} & \textbf{Main features}\\ \hline
+\endfirsthead
+\hline\hline \textbf{Module} & \textbf{Main features}\\ \hline
+\endhead
+\hline
+\endlastfoot
+Module 1: Event Booking Engine \& Live Event Board & Client records and bookings, from the first inquiry to completion; a history of every change made to a booking; a warning when a venue is already booked for the same time; an AI inquiry reader for messages in English and Roman Urdu; a live board with the progress of every event on the day.\\
+Module 2: QR-Based Inventory \& Crockery Custody Tracker & A register of crockery, furniture, canopies, lighting and generators; QR labels scanned with the phone camera when items go out and come back; a record of broken and lost items and the person responsible, with the replacement cost charged to the client; alerts for low stock and for items that have not been returned; AI prediction of the equipment each event will need, adjusted to what the company actually sends out.\\
+Module 3: Face-Recognition Attendance \& Workforce Registry & Staff profiles with designation, wage and consent; face registration from guided webcam photos (front, chin up, left and right), saved as embeddings; check-in and check-out using the browser camera; a liveness check that rejects printed photos and photos shown on a screen; a daily attendance sheet and a wages export.\\
+Module 4: LLM-Augmented RAG Event Concierge & A chat assistant on the company's WhatsApp number; reads English, Urdu and Roman Urdu; answers using the company's own menus and terms; passes the chat to a staff member when needed.\\
+Module 5: Financial Ledger with OCR \& Anomaly Detection & A ledger of payments, bills, wages, fuel and petty cash; each entry tied to an event and a person; invoices, receipts and bank transfer slips read from photos, with the bank, charges and direction of payment; unusual payments and expense claims flagged.\\
+Module 6: Fleet Telemetry \& Route Optimisation & Vehicle positions shown live on a map; the next destination sent to each driver's phone; arrival estimates and alerts for late vehicles; route planning across several venues, with any address found by searching the map.\\
+Module 7: Quotation \& Menu Recommendation Engine & Itemised quotations built from menus, add-ons and transport rates; a price estimate for custom requests; menu and dish suggestions based on past orders.\\
+Module 8: Constraint-Based Resource Allocation Optimiser & Availability of staff, vehicles and items for each time slot; automatic assignment of resources across events on the same day; a feasibility check before a booking is confirmed; duty rosters for each event.\\
+Module 9: Deep-Learning Kitchen Demand Forecaster & A forecast of how much of each dish to cook; based on guest count, event type and season; a model tuned to each company's own history; purchase lists and records of leftovers.\\
+Module 10: Generative AI Venue Decor Designer & Decoration designs generated on a photo of the venue; design changes made through text instructions; an item list and cost for each design, taken from company stock; search across past decorations.\\
+Module 11: Marketing \& Client Care Automation & Follow-ups on quotations and seasonal offers sent over WhatsApp; social media posts in English and Urdu; analysis of client feedback after every event.\\
+Module 12: Owner Command Dashboard \& Reports & A live view of events, payments, staff and vehicles; the profit of each event; a forecast of busy seasons and grouping of clients; daily summaries and reports that can be exported.\\
+Optional: Agentic Operations Chatbot & Carries out tasks in any module when asked; answers questions using live business data; asks for confirmation before making any change and logs each action.\\
+\end{longtable}
 
 Table~\ref{tab:modules} shows which team member builds which module at each of the four project milestones.
 
 \begin{table}[H]
 \centering\small
 \caption{Module Distribution and Milestones}\label{tab:modules}
-\begin{tabular}{|l|l|l|l|}
-\hline
+\begin{tabular}{llll}
+\hline\hline
 \textbf{Milestone} & \textbf{Abdullah I. Abbasi} & \textbf{Amna Arslan} & \textbf{Atiqa Jabeen}\\ \hline
 FYP-I Mid & M1 Booking Engine & M2 QR Inventory & M3 Face Attendance\\
 FYP-I Final & M4 Event Concierge & M5 Ledger \& OCR & M6 Fleet Telemetry\\
@@ -184,12 +106,6 @@ FYP-II Final & M10 Decor Designer & M11 Client Care & M12 Owner Dashboard\\ \hli
   \item Estimate the equipment and food needed for each event more accurately than the simple method of multiplying by the number of guests.
 \end{itemize}
 
-\textbf{Efficiency and Quality:} PULSE should make operations quicker and more consistent: prices come from one agreed rate list, double bookings are caught during planning, missing crockery is spotted the day it returns, and every payment is tied to its event and person.
-
-\textbf{Collaboration and User Experience:} The owner, managers, warehouse, kitchen, drivers and accounts team should all work from the same live information instead of passing messages along. Staff with little computer experience should manage it on a phone, thanks to plain wording, large buttons and an instant response to every action.
-
-\textbf{Long-term Impact:} In the long run, the project aims to show that small and medium caterers can afford AI-driven operations through a shared platform, and to publish multilingual inquiry datasets, Roman Urdu among them, plus demand data for individual events.
-
 \section{Intended Market of Product}
 \textbf{Target Audience:} PULSE is meant for businesses that send food, staff and equipment to events held elsewhere: caterers, event management firms, banquet and marquee operators, decoration and tent suppliers, and corporate and institutional caterers.
 
@@ -197,42 +113,23 @@ FYP-II Final & M10 Decor Designer & M11 Client Care & M12 Owner Dashboard\\ \hli
 
 \textbf{Market Reach:} PULSE is not tied to one company or city; a single cloud deployment serves catering and event companies at home and abroad. Each company picks its own language, currency, time zone, menus and rates, so one platform suits a caterer in Karachi, Dubai or London. The first focus is markets with large, labour-heavy events where clients use messaging apps, such as South Asia, the Middle East and Africa.
 
-\textbf{Scalability:} The subscription model and multi-tenant design let one platform serve a small caterer with ten employees and a large firm with hundreds, each paying for its own size. Every company is a tenant with its own settings, so no new deployment is needed, and the shared AI models adapt to each company's data as its history grows.
-
 \section{Intended Users of the Product}\label{sec:users}
-\textbf{Primary Users:} These people use PULSE every day:
-\begin{itemize}
-  \item \textbf{Managers}, who take bookings, plan each event, hand out staff and equipment, and watch progress on the live board.
-  \item \textbf{Staff} (warehouse, kitchen and service), who scan QR codes when equipment leaves and returns, check in with their face and report how their events are going.
-  \item \textbf{Drivers}, who get their next destination and share their location while on a trip.
-\end{itemize}
-
-\textbf{Secondary Users:} Other users depend on the platform for oversight and decisions:
-\begin{itemize}
-  \item \textbf{Owners}, who manage the company workspace and team accounts and look at dashboards, profit per event and alerts.
-  \item \textbf{Accounts staff}, who enter payments, bills and wages and check flagged anomalies.
-  \item \textbf{Clients}, who have no account but send inquiries on WhatsApp, receive quotations and decoration options, and leave feedback after the event.
-  \item \textbf{Platform administrators}, the PULSE team, who use a separate platform console to review requests from new companies, approve them or reject them with a reason, and suspend or reactivate companies.
-\end{itemize}
-
-\textbf{Key Features for Each User:} Table~\ref{tab:userfeatures} lists the main features used by each user group.
+\textbf{Users:} The primary users are managers, who take bookings and plan each event; staff in the warehouse, kitchen and service, who scan equipment, check in by face and update event progress; and drivers, who follow their trips and share their location. Owners, accounts staff and the PULSE platform administrators use the system for oversight, money and company approval. Clients have no account: they reach the company on WhatsApp. \textbf{Key Features for Each User:} Table~\ref{tab:userfeatures} lists the main features used by each user group.
 
 \begin{table}[H]
 \centering\small
 \caption{Key Features for Each User Group}\label{tab:userfeatures}
-\begin{tabular}{|P{2.6cm}|P{11.6cm}|}
-\hline
+\begin{tabular}{P{2.6cm}P{11.6cm}}
+\hline\hline
 \textbf{User} & \textbf{Main features}\\ \hline
-Owner & Workspace request, company settings and time zone, team accounts, roles and password resets, owner dashboard, reports, all modules\\ \hline
-Manager & Bookings, inquiry reader, live event board, inventory and equipment predictor, attendance, concierge hand-offs, ledger, fleet map and route planning, password resets\\ \hline
-Staff & QR check-out and check-in, face check-in, event progress updates, own expense claims\\ \hline
-Driver & Assigned trips, live location sharing, delivery status, own expense claims\\ \hline
-Accounts & Ledger, OCR of bills, wages, anomaly alerts, attendance sheets\\ \hline
-Client (no account) & WhatsApp concierge, quotations, decor designs, feedback\\ \hline
+Owner & Workspace request, company settings and time zone, team accounts, roles and password resets, owner dashboard, reports, all modules\\
+Manager & Bookings, inquiry reader, live event board, inventory and equipment predictor, attendance, concierge hand-offs, ledger, fleet map and route planning, password resets\\
+Staff & QR check-out and check-in, face check-in, event progress updates, own expense claims\\
+Driver & Assigned trips, live location sharing, delivery status, own expense claims\\
+Accounts & Ledger, OCR of bills, wages, anomaly alerts, attendance sheets\\
+Client (no account) & WhatsApp concierge, quotations, decor designs, feedback\\
 Platform admin & Platform console: review, approve, reject, suspend and reactivate companies\\ \hline
 \end{tabular}
 \end{table}
-
-\textbf{Collaboration and Interaction:} All users work on the same live records. When a manager confirms a booking, it shows up straight away on the warehouse list, the driver's schedule and the accounts ledger. Status updates from staff at the venue reach the live event board without anyone making a phone call, and alerts go to the person in charge.
 
 \textbf{User Experience:} The interface fits the skills of each group. Owners and managers work on a full dashboard on a computer, and staff and drivers use simple screens with large buttons on their phones. Each role sees only the modules it needs, which keeps menus short and cuts down on mistakes, and every action is followed by a clear confirmation.

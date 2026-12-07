@@ -8,139 +8,77 @@ The chapter first gives the scope and audience of the specification, then the fu
 
 \textbf{Scope:} The specification covers the multi-tenant platform base and all twelve modules. Because the project is incremental, each group of modules is specified in full when its increment starts. The mid-term report specified the platform base and Modules 1--3 in full; this report adds the detailed requirements of Modules 4--6, which form Increment 3. Modules 7--12 are specified as far as planning needs and will be refined in FYP-II.
 
-\textbf{Importance:} Recording the requirements before each increment keeps the work on track, tells each team member when their module counts as finished, and gives the supervisor an agreed baseline for checking progress.
-
-\textbf{Stakeholders:} The requirements come from everyone with a stake in the system: the three of us who build it, the supervisor and FYP committee who assess it, and the people at subscribing companies who will use it.
-
-\subsection{Document Scope}
-\textbf{Overview:} This document gives both the functional and the non-functional requirements of PULSE.
-
-\textbf{Functional Requirements:} Section~\ref{sec:fr} describes the services the system offers: company requests and approval, secure sign-in and access control, bookings and the live event board, inventory custody, attendance, the WhatsApp concierge, the financial ledger, fleet tracking, and each module's AI features with their inputs, outputs and expected behaviour.
-
-\textbf{Non-Functional Requirements:} Section~\ref{sec:nfr} sets the standards that the system has to meet for usability, accuracy, maintainability, compatibility, availability, security, performance and safety.
-
-\textbf{Focus:} The SRS deals with what the system has to do and why. Technical design, such as the database schema, use cases and sequence diagrams, belongs to the Software Design Specification in Chapter~\ref{ch:sds}.
-
-\subsection{Audience}
-\textbf{Identify Stakeholders:} This document is for everyone who takes part in developing, evaluating and adopting PULSE.
-
-\textbf{Diverse Perspectives:} Each group reads the SRS for its own reason, and each one added its own view of what the system has to do.
-
-\textbf{Benefits:} With every requirement in one place, each group's needs are on record and can be checked in the finished system.
-
-\textbf{Engagement:} The requirements are reviewed with the supervisor at every milestone and updated with feedback from prospective users each time an increment is demonstrated.
-\begin{itemize}
-  \item \textbf{Development Team:} the three team members, who use the SRS to design and build their modules and to judge when a requirement has been met.
-  \item \textbf{Testing Team:} team members in the tester role, who turn each requirement into unit, integration and system test cases.
-  \item \textbf{Project Managers:} the supervisor and the FYP committee, who track progress and grade each milestone against the SRS.
-  \item \textbf{Client/Stakeholders:} catering and event firms that plan to subscribe, who check the requirements against their daily work.
-  \item \textbf{Documentation Team:} the team members writing the report and user guides, who refer to the SRS when describing each feature.
-  \item \textbf{User Experience (UX) Designers:} whoever lays out the interface, using the roles and usability rules to shape each role's screens.
-  \item \textbf{Future Maintenance Team:} later developers, for example those adding mobile apps, who need the intent behind each module.
-\end{itemize}
+\textbf{Audience:} The SRS is read by the development team, who build and test against it; the supervisor and FYP committee, who track progress; catering firms that plan to subscribe, who check the requirements against their work; and later maintainers. It is reviewed with the supervisor at every milestone. Technical design, such as the database schema, use cases and sequence diagrams, belongs to Chapter~\ref{ch:sds}.
 
 \section{Functional Requirements}\label{sec:fr}
-\textbf{Definition:} Here, a functional requirement means one task that PULSE carries out for a user, stated together with what the user provides and what the user should receive \cite{sommerville2016}. For example: ``Read a pasted WhatsApp message and fill in the booking form.''
-
-\textbf{Components:} Each requirement below names an action of the system, the input it works on and the result the user should see.
-
-\textbf{Importance:} Taken together, these requirements describe what PULSE has to do for its users, and the design, testing and acceptance of the system are based on them.
-
-\textbf{Communication:} Because the requirements are numbered, the team, the supervisor and prospective users can refer to the same thing, and a feature can be discussed, built and tested by its number.
-
-\textbf{Clarity:} Every requirement is a single statement that can be tested.
-
 \textbf{Reference:} Table~\ref{tab:fr} lists the functional requirements by module. The platform base and Modules 1--3 are given in detail. FR44--FR46 summarise Modules 4--6, and Section~\ref{sec:fr456} breaks each of them down into numbered sub-requirements (for example FR45.3) so that the numbers of FR47--FR52 do not change.
 
-{\small
-\begin{longtable}{|P{2.6cm}|P{11.6cm}|}
-\caption{Functional Requirements}\label{tab:fr}\\
-\hline \textbf{Requirement ID} & \textbf{Description}\\ \hline
-\endfirsthead
-\multicolumn{2}{l}{\textit{Table \thetable{} -- continued from previous page}}\\ \hline
-\textbf{Requirement ID} & \textbf{Description}\\ \hline
-\endhead
-\hline \multicolumn{2}{r}{\textit{Continued on next page}}\\
-\endfoot
-\hline
-\endlastfoot
-\multicolumn{2}{|l|}{\textbf{Platform base: company approval}}\\ \hline
-FR1 & The system shall let a new company request a workspace by entering its name, city and office phone, along with an owner account (name, email address, mobile number and password).\\ \hline
-FR2 & The system shall hold every new company in the pending state, give it no sign-in, and tell the owner that the request has been submitted and is awaiting review.\\ \hline
-FR3 & The system shall offer a separate platform console in which platform administrators sign in with their own accounts and see each company request together with the owner's name, email address and mobile number.\\ \hline
-FR4 & The system shall let a platform administrator approve a pending company, or reject it with a reason that the owner sees when trying to sign in.\\ \hline
-FR5 & The system shall let a platform administrator suspend an active company with a reason and reactivate it later; users of a suspended company shall lose access at once, including any sessions already open.\\ \hline
-FR6 & The system shall give every company its own workspace, and no user shall be able to see or modify another company's data.\\ \hline
-\multicolumn{2}{|l|}{\textbf{Platform base: sign-in, passwords and accounts}}\\ \hline
-FR7 & The system shall let users sign in with either the email address or the mobile number registered for them, and shall accept mobile numbers in local or international format.\\ \hline
-FR8 & The system shall reject wrong credentials with a message that does not reveal whether the account exists, and shall refuse sign-in to deactivated accounts and to accounts of companies that are not active.\\ \hline
-FR9 & The system shall accept a new password only when it has at least ten characters, upper- and lower-case letters, a number and a symbol, and does not contain a common word, a sequence, a run of four repeated characters, or the user's own name or email address; a live checklist of these rules shall be shown as the user types.\\ \hline
-FR10 & The system shall offer a suggested strong password wherever a password is set, fill it into the field, and display it with a copy button.\\ \hline
-FR11 & The system shall lock an account for 15 minutes after five wrong passwords in a row and tell the user how long the lock will last.\\ \hline
-FR12 & The system shall keep users signed in through short-lived access tokens that are renewed automatically, and shall sign the user out if renewal fails.\\ \hline
-FR13 & The system shall let users change their own password after they enter the current one, and shall end their sessions on other devices.\\ \hline
-FR14 & The system shall support five roles (owner, manager, staff, driver and accounts) and show each user only the modules allowed for their role. Clients have no account; they reach the company through its WhatsApp number (FR44).\\ \hline
-FR15 & The system shall let owners and managers add team members with a role, an optional mobile number and a temporary password that satisfies the password policy, and shall refuse an email address or mobile number that is already registered; only an owner shall be able to add another owner.\\ \hline
-FR16 & The system shall let owners and managers reset a member's password, which also unlocks the account if it is locked; only an owner shall be able to reset another owner's password.\\ \hline
-FR17 & The system shall let the owner change a member's role and deactivate or reactivate any account other than their own.\\ \hline
-FR18 & The system shall let the owner edit the company profile (name, phone, city, address and time zone).\\ \hline
-FR19 & The system shall give every user a dashboard showing today's events, inventory alerts, staff present, the modules open to them and the setup steps their company still has to complete.\\ \hline
-\multicolumn{2}{|l|}{\textbf{Module 1: Event Booking Engine \& Live Event Board}}\\ \hline
-FR20 & The system shall let managers create, view and edit client records (name, phone and address), and pick an existing client or add a new one while making a booking.\\ \hline
-FR21 & The system shall let managers create and edit a booking with event type, date, start and end time, venue, guest count, menu, package, quoted amount and notes.\\ \hline
-FR22 & The system shall classify the event type of a pasted client message written in English or Roman Urdu, giving a confidence score and the next most likely types, and shall extract the date (including relative dates such as ``agle jumma''), time, guest count (including forms such as ``5 sau''), venue, dishes and phone number.\\ \hline
-FR23 & The system shall highlight the extracted details in the message, fill them into the booking form, mark which fields were filled automatically, and save the original message with the booking.\\ \hline
-FR24 & The system shall move a booking only through the permitted states (inquiry, quoted, confirmed, in progress, completed and cancelled), and shall log each change in the booking's history with who made it and when.\\ \hline
-FR25 & The system shall warn the user, while a booking is being entered or edited, if a second booking on that date holds the same venue for times that overlap.\\ \hline
-FR26 & The system shall list bookings with search by client, venue or phone, and with filters for status and date range.\\ \hline
-FR27 & The system shall show a live board of the events on a selected day, with the progress of each event (scheduled, dispatched, setup, serving, wind-up, done), refreshed every 30 seconds.\\ \hline
-FR28 & The system shall let staff update an event's progress from their phones; moving out of scheduled shall set the booking to in progress, and reaching done shall set it to completed.\\ \hline
-\multicolumn{2}{|l|}{\textbf{Module 2: QR-Based Inventory \& Crockery Custody Tracker}}\\ \hline
-FR29 & The system shall let managers add and edit inventory items with a name, category, unit, total quantity, minimum level, replacement price of one piece and condition note.\\ \hline
-FR30 & The system shall create a printable QR label for every item or batch, and print a sheet of labels for several items at once.\\ \hline
-FR31 & The system shall let staff send items out to a booking by scanning the QR label with the phone camera or by selecting the item, recording the quantity and the staff member responsible, and shall refuse any quantity larger than what is available.\\ \hline
-FR32 & The system shall let staff record items returned after an event as good pieces, broken pieces or lost, and shall take broken and lost pieces out of the stock.\\ \hline
-FR33 & The system shall reconcile, for every event, the items sent, returned, broken, lost and still out, show who sent each item, let managers write off pieces that are still missing, and add the replacement price of broken and lost pieces to the client's bill.\\ \hline
-FR34 & The system shall alert users when the available quantity of an item drops below its minimum level and when items from a past event have not been returned.\\ \hline
-FR35 & The system shall predict how much of each kind of equipment an event needs, either from a booking or from a guest count, event type, service style and menu, and shall show the prediction next to the rule of thumb, the stock available and any shortfall. Once a company has sent out equipment for at least three past events, the prediction for each category shall be scaled by how much that company actually sent compared with the model.\\ \hline
-\multicolumn{2}{|l|}{\textbf{Module 3: Face-Recognition Attendance \& Workforce Registry}}\\ \hline
-FR36 & The system shall let managers create staff profiles with designation, phone number, daily wage and whether the staff member agrees to face check-in.\\ \hline
-FR37 & The system shall register a staff member's face only after consent has been recorded, using three to six webcam photos that pass checks of face size, lighting and sharpness; the registration screen shall guide the person through four poses (front, chin up, left and right) and accept each pose only when the camera sees it. It shall store the face as embeddings, not photographs, and shall refuse a face that is already registered to someone else.\\ \hline
-FR38 & The system shall recognise a staff member from the camera at check-in and check-out, record the time, and refuse a second check-in on the same day, or a check-out with no check-in.\\ \hline
-FR39 & The system shall ask the person to turn their head during the check, and shall reject the check if the face does not move the way a live face does, as happens with a printed or on-screen photo, or if a different face appears during the check.\\ \hline
-FR40 & The system shall let owners and managers mark attendance manually when no camera is available, only with a written reason, and shall flag those entries as manual.\\ \hline
-FR41 & The system shall produce a daily attendance sheet listing present, late, absent and checked-out staff with their times and hours, based on a late time set by the user, along with a log of every check-in and how it was verified.\\ \hline
-FR42 & The system shall let owners, managers and accounts staff export days present and wages earned for a date range of up to three months as a CSV file.\\ \hline
-FR43 & The system shall delete a staff member's face embeddings when their consent is withdrawn or their profile is deactivated.\\ \hline
-\multicolumn{2}{|l|}{\textbf{Modules 4--6 (detailed in Section~\ref{sec:fr456})}}\\ \hline
-FR44 & The system shall reply to client inquiries on the company's WhatsApp number in several languages, including English, Urdu and Roman Urdu, using the company's own menus and terms, and shall pass the conversation to staff when it cannot answer (M4).\\ \hline
-FR45 & The system shall record client payments, supplier bills, wages, fuel and petty cash against an event and a person, read amounts from photos of receipts, and flag unusual entries (M5).\\ \hline
-FR46 & The system shall show the live position of each vehicle on a map, send every driver the next destination, and plan routes with several stops (M6).\\ \hline
-\multicolumn{2}{|l|}{\textbf{Modules 7--12 (specified in detail in FYP-II)}}\\ \hline
-FR47 & The system shall produce itemised quotations from the company's rates and suggest menu combinations based on past orders (M7).\\ \hline
-FR48 & The system shall allocate staff, vehicles and equipment between events on the same day and report any shortage before a booking is confirmed (M8).\\ \hline
-FR49 & The system shall forecast how much of each dish an event needs and produce the purchase list (M9).\\ \hline
-FR50 & The system shall generate several decoration designs on a photo of the client's venue and estimate their cost from the company's inventory (M10).\\ \hline
-FR51 & The system shall send follow-ups on quotations and seasonal campaigns, and analyse client feedback by aspect (M11).\\ \hline
+\begin{reqtable}{Functional Requirements}{tab:fr}
+\reqgroup{Platform base: company approval}
+FR1 & The system shall let a new company request a workspace by entering its name, city and office phone, along with an owner account (name, email address, mobile number and password).\\
+FR2 & The system shall hold every new company in the pending state, give it no sign-in, and tell the owner that the request has been submitted and is awaiting review.\\
+FR3 & The system shall offer a separate platform console in which platform administrators sign in with their own accounts and see each company request together with the owner's name, email address and mobile number.\\
+FR4 & The system shall let a platform administrator approve a pending company, or reject it with a reason that the owner sees when trying to sign in.\\
+FR5 & The system shall let a platform administrator suspend an active company with a reason and reactivate it later; users of a suspended company shall lose access at once, including any sessions already open.\\
+FR6 & The system shall give every company its own workspace, and no user shall be able to see or modify another company's data.\\
+\reqgroup{Platform base: sign-in, passwords and accounts}
+FR7 & The system shall let users sign in with either the email address or the mobile number registered for them, and shall accept mobile numbers in local or international format.\\
+FR8 & The system shall reject wrong credentials with a message that does not reveal whether the account exists, and shall refuse sign-in to deactivated accounts and to accounts of companies that are not active.\\
+FR9 & The system shall accept a new password only when it has at least ten characters, upper- and lower-case letters, a number and a symbol, and does not contain a common word, a sequence, a run of four repeated characters, or the user's own name or email address; a live checklist of these rules shall be shown as the user types.\\
+FR10 & The system shall offer a suggested strong password wherever a password is set, fill it into the field, and display it with a copy button.\\
+FR11 & The system shall lock an account for 15 minutes after five wrong passwords in a row and tell the user how long the lock will last.\\
+FR12 & The system shall keep users signed in through short-lived access tokens that are renewed automatically, and shall sign the user out if renewal fails.\\
+FR13 & The system shall let users change their own password after they enter the current one, and shall end their sessions on other devices.\\
+FR14 & The system shall support five roles (owner, manager, staff, driver and accounts) and show each user only the modules allowed for their role. Clients have no account; they reach the company through its WhatsApp number (FR44).\\
+FR15 & The system shall let owners and managers add team members with a role, an optional mobile number and a temporary password that satisfies the password policy, and shall refuse an email address or mobile number that is already registered; only an owner shall be able to add another owner.\\
+FR16 & The system shall let owners and managers reset a member's password, which also unlocks the account if it is locked; only an owner shall be able to reset another owner's password.\\
+FR17 & The system shall let the owner change a member's role and deactivate or reactivate any account other than their own.\\
+FR18 & The system shall let the owner edit the company profile (name, phone, city, address and time zone).\\
+FR19 & The system shall give every user a dashboard showing today's events, inventory alerts, staff present, the modules open to them and the setup steps their company still has to complete.\\
+\reqgroup{Module 1: Event Booking Engine \& Live Event Board}
+FR20 & The system shall let managers create, view and edit client records (name, phone and address), and pick an existing client or add a new one while making a booking.\\
+FR21 & The system shall let managers create and edit a booking with event type, date, start and end time, venue, guest count, menu, package, quoted amount and notes.\\
+FR22 & The system shall classify the event type of a pasted client message written in English or Roman Urdu, giving a confidence score and the next most likely types, and shall extract the date (including relative dates such as ``agle jumma''), time, guest count (including forms such as ``5 sau''), venue, dishes and phone number.\\
+FR23 & The system shall highlight the extracted details in the message, fill them into the booking form, mark which fields were filled automatically, and save the original message with the booking.\\
+FR24 & The system shall move a booking only through the permitted states (inquiry, quoted, confirmed, in progress, completed and cancelled), and shall log each change in the booking's history with who made it and when.\\
+FR25 & The system shall warn the user, while a booking is being entered or edited, if a second booking on that date holds the same venue for times that overlap.\\
+FR26 & The system shall list bookings with search by client, venue or phone, and with filters for status and date range.\\
+FR27 & The system shall show a live board of the events on a selected day, with the progress of each event (scheduled, dispatched, setup, serving, wind-up, done), refreshed every 30 seconds.\\
+FR28 & The system shall let staff update an event's progress from their phones; moving out of scheduled shall set the booking to in progress, and reaching done shall set it to completed.\\
+\reqgroup{Module 2: QR-Based Inventory \& Crockery Custody Tracker}
+FR29 & The system shall let managers add and edit inventory items with a name, category, unit, total quantity, minimum level, replacement price of one piece and condition note.\\
+FR30 & The system shall create a printable QR label for every item or batch, and print a sheet of labels for several items at once.\\
+FR31 & The system shall let staff send items out to a booking by scanning the QR label with the phone camera or by selecting the item, recording the quantity and the staff member responsible, and shall refuse any quantity larger than what is available.\\
+FR32 & The system shall let staff record items returned after an event as good pieces, broken pieces or lost, and shall take broken and lost pieces out of the stock.\\
+FR33 & The system shall reconcile, for every event, the items sent, returned, broken, lost and still out, show who sent each item, let managers write off pieces that are still missing, and add the replacement price of broken and lost pieces to the client's bill.\\
+FR34 & The system shall alert users when the available quantity of an item drops below its minimum level and when items from a past event have not been returned.\\
+FR35 & The system shall predict how much of each kind of equipment an event needs, either from a booking or from a guest count, event type, service style and menu, and shall show the prediction next to the rule of thumb, the stock available and any shortfall. Once a company has sent out equipment for at least three past events, the prediction for each category shall be scaled by how much that company actually sent compared with the model.\\
+\reqgroup{Module 3: Face-Recognition Attendance \& Workforce Registry}
+FR36 & The system shall let managers create staff profiles with designation, phone number, daily wage and whether the staff member agrees to face check-in.\\
+FR37 & The system shall register a staff member's face only after consent has been recorded, using three to six webcam photos that pass checks of face size, lighting and sharpness; the registration screen shall guide the person through four poses (front, chin up, left and right) and accept each pose only when the camera sees it. It shall store the face as embeddings, not photographs, and shall refuse a face that is already registered to someone else.\\
+FR38 & The system shall recognise a staff member from the camera at check-in and check-out, record the time, and refuse a second check-in on the same day, or a check-out with no check-in.\\
+FR39 & The system shall ask the person to turn their head during the check, and shall reject the check if the face does not move the way a live face does, as happens with a printed or on-screen photo, or if a different face appears during the check.\\
+FR40 & The system shall let owners and managers mark attendance manually when no camera is available, only with a written reason, and shall flag those entries as manual.\\
+FR41 & The system shall produce a daily attendance sheet listing present, late, absent and checked-out staff with their times and hours, based on a late time set by the user, along with a log of every check-in and how it was verified.\\
+FR42 & The system shall let owners, managers and accounts staff export days present and wages earned for a date range of up to three months as a CSV file.\\
+FR43 & The system shall delete a staff member's face embeddings when their consent is withdrawn or their profile is deactivated.\\
+\reqgroup{Modules 4--6 (detailed in Section~\ref{sec:fr456})}
+FR44 & The system shall reply to client inquiries on the company's WhatsApp number in several languages, including English, Urdu and Roman Urdu, using the company's own menus and terms, and shall pass the conversation to staff when it cannot answer (M4).\\
+FR45 & The system shall record client payments, supplier bills, wages, fuel and petty cash against an event and a person, read amounts from photos of receipts, and flag unusual entries (M5).\\
+FR46 & The system shall show the live position of each vehicle on a map, send every driver the next destination, and plan routes with several stops (M6).\\
+\reqgroup{Modules 7--12 (specified in detail in FYP-II)}
+FR47 & The system shall produce itemised quotations from the company's rates and suggest menu combinations based on past orders (M7).\\
+FR48 & The system shall allocate staff, vehicles and equipment between events on the same day and report any shortage before a booking is confirmed (M8).\\
+FR49 & The system shall forecast how much of each dish an event needs and produce the purchase list (M9).\\
+FR50 & The system shall generate several decoration designs on a photo of the client's venue and estimate their cost from the company's inventory (M10).\\
+FR51 & The system shall send follow-ups on quotations and seasonal campaigns, and analyse client feedback by aspect (M11).\\
 FR52 & The system shall show the owner real-time indicators, the profit of every event and reports that can be exported (M12).\\
-\end{longtable}}
+\end{reqtable}
 
 \input{chapters/ch3-fr456}
 
 \section{Non-Functional Requirements}\label{sec:nfr}
-\textbf{Definition:} A non-functional requirement does not give PULSE a new task. It sets a standard that every task has to meet, for example a page that loads within a few seconds on a phone, data that no company can ever see from another, or a screen a waiter can use without training \cite{sommerville2016}.
-
-\textbf{Purpose:} These requirements make the system acceptable to its users even where a need does not belong to any one feature. A booking feature that works but takes a minute to load would still let its users down.
-
-\textbf{User Experience:} Many PULSE users are field staff using phones at busy venues. If the interface were slow or confusing, they would go back to paper registers, and the data that the AI components rely on would never be entered.
-
-\textbf{Link to System:} The sections below set out the quality attributes, performance, safety and other requirements that PULSE has to meet.
-
-\textbf{Insights:} These requirements shape design choices throughout development, for example enforcing data isolation inside the database and keeping every AI suggestion subject to human approval.
-
 \subsection{Software Quality Attributes}
-\textbf{Purpose:} If a feature works only part of the time, or staff find it confusing, nobody will use it. The attributes below are the qualities that decide whether caterers come to depend on PULSE or return to their registers.
-
 \textbf{List of Attributes:} The main quality attributes of PULSE are:
 \begin{itemize}
   \item \textbf{Usability:} a new manager shall be able to enter a booking, and a staff member shall be able to check in, after nothing more than a short demonstration. Field screens shall be usable on a phone with one hand.
@@ -152,8 +90,6 @@ FR52 & The system shall show the owner real-time indicators, the profit of every
   \item \textbf{Security:} every request shall be authenticated and shall come from a user of an approved company, the database shall restrict every query to the user's company, every route shall check the user's role, and every password shall satisfy the password policy.
   \item \textbf{Scalability:} adding a company shall need no change to the code or infrastructure, and one deployment shall support at least 50 companies.
 \end{itemize}
-\textbf{Commitment:} The team will measure each attribute while testing every increment, and any shortfall will be treated as a defect to fix before the next increment starts.
-
 \subsection{Performance Requirements}
 \begin{itemize}
   \item Under normal load, 95\% of ordinary page and API requests (lists, forms and dashboards) shall be answered in under 1 second.
@@ -204,23 +140,19 @@ We reviewed ten commercial systems for catering, event management, inventory, wo
 Early on we built a working prototype of the platform base with company sign-up, sign-in, role-based navigation, team accounts, company settings and the layout of each module page. It let us test requirements in practice, such as which roles should see which modules, what a company needs to configure and how field screens behave on a phone, and refine them before the modules were built. The review also exposed gaps that became new requirements. Because anyone could open a workspace and start straight away, the platform team now approves every new company (FR1--FR5). Field staff often had a phone number and no work email, so sign-in by mobile number was added (FR7). Weak passwords got through, so a password policy, password suggestions and account locking followed (FR9--FR11). Companies outside Pakistan saw the wrong ``today'', so each company now has a time zone (FR18). A prototype helps most when people can react to something running more easily than they can list their needs up front \cite{sommerville2016}.
 
 \section{Time Frame}
-\textbf{Purpose:} A schedule makes sure every part of the project is ready for the university's evaluations and that one module does not hold up the others.
-
 \textbf{Structure:} Following the incremental model in Section~\ref{sec:process}, the project has four phases, each ending at a university evaluation and delivering one set of modules.
 
 \textbf{Time Allocation:} Table~\ref{tab:timeframe} lists the phases and their deliverables.
 
-\textbf{Efficiency:} In each phase the three members build their modules in parallel, review each other's pull requests and merge the work into the main branch, so a working system is ready at every evaluation.
-
 \begin{table}[H]
 \centering\small
 \caption{Time Frame}\label{tab:timeframe}
-\begin{tabular}{|l|P{3.6cm}|l|P{6cm}|}
-\hline
+\begin{tabular}{lP{3.6cm}lP{6cm}}
+\hline\hline
 \textbf{Phase} & \textbf{Period} & \textbf{Duration} & \textbf{Deliverables}\\ \hline
-Phase 1 & 1 Sep -- 6 Nov 2026 & 67 days & Requirements, platform base, Modules 1--3, mid-term report (Chapters 1--3)\\ \hline
-Phase 2 & 7 Nov 2026 -- 15 Jan 2027 & 70 days & Modules 4--6, design specification, FYP-I final report\\ \hline
-Phase 3 & 1 Feb -- 10 Apr 2027 & 69 days & Modules 7--9, integration testing\\ \hline
+Phase 1 & 1 Sep -- 6 Nov 2026 & 67 days & Requirements, platform base, Modules 1--3, mid-term report (Chapters 1--3)\\
+Phase 2 & 7 Nov 2026 -- 15 Jan 2027 & 70 days & Modules 4--6, design specification, FYP-I final report\\
+Phase 3 & 1 Feb -- 10 Apr 2027 & 69 days & Modules 7--9, integration testing\\
 Phase 4 & 11 Apr -- 20 Jun 2027 & 71 days & Modules 10--12, optional chatbot, system testing, final report\\ \hline
 \end{tabular}
 \end{table}

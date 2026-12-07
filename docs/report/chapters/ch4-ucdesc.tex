@@ -25,30 +25,6 @@
 \textbf{Exceptional Scenarios:} The database is unreachable while saving; nothing is stored and the owner is asked to try again.
 
 
-\subsection{UC02: Review Company Request}\label{uc:uc02}
-\textbf{Actors:} Platform administrator. \textbf{Type:} Primary. \textbf{Requirements:} FR3, FR4, FR5.\\
-\textbf{Brief Description:} A member of the PULSE team approves, rejects, suspends or reactivates a company in the platform console.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The administrator signs in to the platform console with an administrator account.
-  \item The console lists companies with their status and owner details.
-  \item The administrator opens a pending company and chooses approve.
-  \item The system sets the company to active and records the administrator, the time and the decision.
-\end{enumerate}
-\textbf{Alternative Flow:}
-\begin{enumerate}[nosep]
-  \item The administrator rejects the request with a reason, which the owner sees on the next sign-in attempt.
-  \item The administrator suspends an active company with a reason; its users lose access at their next request.
-  \item The administrator reactivates a suspended company.
-\end{enumerate}
-\textbf{Pre-condition:} The administrator has an active administrator account.
-
-\textbf{Post-condition:} The company's status and the review record are updated.
-
-\textbf{Exceptional Scenarios:} A company token is used on a console route; the request is refused.
-
-
 \subsection{UC03: Sign In}\label{uc:uc03}
 \textbf{Actors:} Owner, manager, staff, driver, accounts. \textbf{Type:} Primary. \textbf{Requirements:} FR7, FR8, FR11, FR12.\\
 \textbf{Brief Description:} A user of an approved company signs in with their email or mobile number.
@@ -121,49 +97,6 @@
 \textbf{Exceptional Scenarios:} The label cannot be read; the user picks the item from the list instead.
 
 
-\subsection{UC08: Predict Equipment for an Event}\label{uc:uc08}
-\textbf{Actors:} Manager, owner. \textbf{Type:} Secondary. \textbf{Requirements:} FR35.\\
-\textbf{Brief Description:} The manager asks how much of each kind of equipment an event needs.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The manager opens Predict and picks a booking, or enters guest count, event type, service style and menu.
-  \item The predictor returns a quantity for each category.
-  \item The system shows each prediction next to the rule of thumb, the stock available and any shortfall.
-\end{enumerate}
-\textbf{Alternative Flow:} No model is saved yet; it is trained once and then used.
-
-\textbf{Pre-condition:} The manager is signed in.
-
-\textbf{Post-condition:} The manager sees what to send and what is short.
-
-\textbf{Exceptional Scenarios:} None beyond a server error, shown as a message.
-
-
-\subsection{UC09: Register a Staff Face}\label{uc:uc09}
-\textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR36, FR37, FR43.\\
-\textbf{Brief Description:} The manager registers a consenting staff member's face for check-in.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The manager opens the staff member's profile, which shows that consent is recorded.
-  \item The camera opens and asks for four poses in turn: front, chin up, left and right.
-  \item Each pose is accepted only when the landmarks show the person holding it.
-  \item The system checks face size, lighting and sharpness, computes an SFace embedding for each photo and checks that the photos show one person.
-  \item The system checks that the face is not already registered to someone else and stores the embeddings.
-\end{enumerate}
-\textbf{Alternative Flow:}
-\begin{enumerate}[nosep]
-  \item Consent is not recorded; registration is refused.
-  \item The face matches another staff member; the system names that person and refuses.
-\end{enumerate}
-\textbf{Pre-condition:} The staff profile exists with consent recorded.
-
-\textbf{Post-condition:} The staff member can check in by face. No photograph is kept.
-
-\textbf{Exceptional Scenarios:} A photo is too dark or blurred; the system says which photo and why.
-
-
 \subsection{UC10: Check In or Out by Face}\label{uc:uc10}
 \textbf{Actors:} Staff. \textbf{Type:} Primary. \textbf{Requirements:} FR38, FR39, FR41.\\
 \textbf{Brief Description:} A staff member checks in or out at any venue using a phone or laptop camera.
@@ -213,26 +146,6 @@
 \textbf{Exceptional Scenarios:} The signature is invalid; the request is refused. Sending fails; the message is stored with the error.
 
 
-\subsection{UC12: Handle a Conversation in the Inbox}\label{uc:uc12}
-\textbf{Actors:} Staff, manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR44.11--FR44.13.\\
-\textbf{Brief Description:} A staff member takes over a waiting conversation and, if the client is ready, turns it into a booking.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The user opens the inbox filtered to waiting conversations.
-  \item The user reads the history with the language, intent and sources shown for each client message.
-  \item The user replies; the conversation moves to staff and the assistant stops replying.
-  \item A manager reviews the collected details and creates a booking in the inquiry state, linked to the conversation.
-\end{enumerate}
-\textbf{Alternative Flow:} The user hands the conversation back to the assistant or closes it.
-
-\textbf{Pre-condition:} The user is signed in as owner, manager or staff.
-
-\textbf{Post-condition:} Staff messages are sent and stored with the sender's name; a booking may exist.
-
-\textbf{Exceptional Scenarios:} The client has sent STOP; the system does not send automatic replies.
-
-
 \subsection{UC14: Record a Ledger Entry from a Receipt}\label{uc:uc14}
 \textbf{Actors:} Accounts, owner, manager. \textbf{Type:} Primary. \textbf{Requirements:} FR45.1--FR45.7, FR45.11--FR45.16.\\
 \textbf{Brief Description:} Accounts staff photograph a bill and save it as a ledger entry.
@@ -256,29 +169,6 @@
 \textbf{Exceptional Scenarios:} The image is larger than 6 MB; it is refused.
 
 
-\subsection{UC15: Submit and Approve an Expense Claim}\label{uc:uc15}
-\textbf{Actors:} Staff or driver; accounts, owner or manager. \textbf{Type:} Primary. \textbf{Requirements:} FR45.8--FR45.10.\\
-\textbf{Brief Description:} A staff member claims fuel or petty cash with a receipt, and accounts approve or reject it.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The staff member opens My claims, photographs the receipt, enters the amount and event, and submits.
-  \item The claim is stored as pending and is left out of totals.
-  \item An accounts user opens Claims, checks the receipt and approves it.
-  \item The entry becomes posted and its history records the approval.
-\end{enumerate}
-\textbf{Alternative Flow:}
-\begin{enumerate}[nosep]
-  \item The reviewer rejects the claim with a note.
-  \item A reviewer tries to approve their own claim; the system refuses.
-\end{enumerate}
-\textbf{Pre-condition:} The claimant is signed in.
-
-\textbf{Post-condition:} The claim is posted or rejected.
-
-\textbf{Exceptional Scenarios:} None beyond validation messages.
-
-
 \subsection{UC17: Plan the Day's Routes}\label{uc:uc17}
 \textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR46.16.\\
 \textbf{Brief Description:} The manager asks for the best routes for a day's deliveries and approves them.
@@ -297,29 +187,5 @@
 \textbf{Post-condition:} Planned trips exist for the day.
 
 \textbf{Exceptional Scenarios:} No feasible route exists for a stop; the stop is listed as unfitted.
-
-
-\subsection{UC18: Drive a Trip and Share Location}\label{uc:uc18}
-\textbf{Actors:} Driver. \textbf{Type:} Primary. \textbf{Requirements:} FR46.5--FR46.11.\\
-\textbf{Brief Description:} The driver follows a trip on the phone and shares the vehicle's position while driving.
-
-\textbf{Basic Flow:}
-\begin{enumerate}[nosep]
-  \item The driver opens My trips and starts the trip.
-  \item The driver taps Share my location; the browser sends the GPS position over a WebSocket every 10 seconds or 25 metres.
-  \item The screen shows the next stop with its time window, arrival estimate and a button for directions.
-  \item Within 150 metres of the stop the system marks the arrival; the driver marks the stop done.
-  \item After the last stop the trip ends.
-\end{enumerate}
-\textbf{Alternative Flow:}
-\begin{enumerate}[nosep]
-  \item The WebSocket drops; positions are sent over the REST API.
-  \item The driver skips a stop with a reason.
-\end{enumerate}
-\textbf{Pre-condition:} The trip is planned for this driver.
-
-\textbf{Post-condition:} The trip is completed with the actual times and the path driven.
-
-\textbf{Exceptional Scenarios:} The vehicle or driver is already on another running trip; the start is refused.
 
 
