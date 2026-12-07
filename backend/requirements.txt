@@ -14,6 +14,8 @@ scipy==1.17.1
 scikit-learn==1.5.2
 joblib==1.6.0
 opencv-python-headless==4.10.0.84
+# M4 concierge: optional Claude answers (only used when CONCIERGE_LLM=claude)
+anthropic==2.17.0
 
 # Tests
 pytest==8.3.4
