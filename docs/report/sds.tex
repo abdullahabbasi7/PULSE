@@ -1,0 +1,27 @@
+% PULSE Software Design Specification (standalone). Build: latexmk -pdf sds.tex
+\documentclass[12pt,a4paper,oneside]{report}
+\newcommand{\standalonesds}{1}
+\input{preamble}
+\input{results-m456}
+\input{revisions}
+\newcommand{\docterm}{Fall 2026}
+\newcommand{\docsubtitle}{Software Design Specification}
+\renewcommand{\RevisionRows}{%
+\rev{\team}{}{07-12-2026}{First release: platform base and Modules 1--6}{1.0}}
+\begin{document}
+\pagenumbering{gobble}
+\input{frontmatter/titlepage}
+\clearpage\pagenumbering{roman}\setcounter{page}{2}
+\pagestyle{plain}
+\input{frontmatter/revision}
+\tableofcontents
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage\pagenumbering{arabic}\pagestyle{headings}
+\input{chapters/sds-intro}
+\input{chapters/ch4-sds}
+\input{chapters/ch5-interfaces}
+\printbibliography[heading=bibintoc,title={References}]
+\end{document}

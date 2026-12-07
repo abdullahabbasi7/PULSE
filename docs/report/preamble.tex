@@ -98,3 +98,8 @@
 \g@addto@macro\UrlBreaks{\do\_}
 \makeatother
 \DeclareUrlCommand\tn{\urlstyle{tt}}
+
+% Cross-references that differ between the full report and the standalone SDS.
+\providecommand{\standalonesds}{0}
+\newcommand{\srsref}{\ifnum\standalonesds=1 Chapter~3 of the FYP-I final report\else Chapter~\ref{ch:srs}\fi}
+\newcommand{\testref}{\ifnum\standalonesds=1 Chapter~6 of the FYP-I final report\else Chapter~\ref{ch:testplan}\fi}
