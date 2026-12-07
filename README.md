@@ -72,7 +72,7 @@ You need Python 3.12, Node 22 and PostgreSQL 16.
    .venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
    pip install -r requirements.txt
    copy ..\.env.example .env       # macOS/Linux: cp ../.env.example .env
-   alembic upgrade head
+   alembic upgrade heads
    python -m scripts.seed_demo
    uvicorn app.main:app --reload
    ```
@@ -151,6 +151,7 @@ The database enforces this too: the app's own database role cannot change a comp
 | M1 | Inquiry reader: reads a WhatsApp or email inquiry (English or Roman Urdu) and fills the booking form | TF-IDF + logistic regression for event type; MaxEnt BIO tagger for date, time, guests, venue and dishes | 98.6% of fields correct on 20 hand-written messages; event type 100%, entity F1 0.997 on synthetic test set |
 | M2 | Equipment predictor: how many plates, glasses, chafing dishes and so on to send | Gradient-boosted regression per category, trained on simulated past events | 5.9% weighted error against 31.2% for the usual rule of thumb (81% lower) |
 | M3 | Face check-in with anti-spoofing | YuNet face detector, SFace embeddings (cosine match), head-turn liveness challenge | A still photo or screen fails the liveness check; only embeddings are stored, never photos |
+| M4 | WhatsApp concierge: answers clients in English, Urdu and Roman Urdu from the company's own knowledge base, collects event details, hands over to staff | Rule-based language detection; TF-IDF + logistic regression intents; pgvector retrieval with multilingual n-gram/concept vectors and re-ranking; M1 tagger for event details; optional Claude answer writer | Intents 0.889 accuracy (keyword baseline 0.689); language 1.00; retrieval hit@1 0.912 (word TF-IDF 0.588). See [docs/m4-concierge](docs/m4-concierge/README.md) |
 
 ## Project layout
 

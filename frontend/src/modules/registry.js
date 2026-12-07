@@ -61,6 +61,26 @@ export const MODULES = {
       'Daily attendance sheet and absentee list',
     ],
   },
+  concierge: {
+    code: 'M4',
+    path: '/concierge',
+    title: 'WhatsApp Concierge',
+    owner: 'Abdullah Iftikhar Abbasi',
+    glaze: 'kashi',
+    icon: 'phone',
+    summary: 'An assistant on your WhatsApp number answers clients and hands chats to your team when needed.',
+    ai: {
+      name: 'Multilingual RAG concierge',
+      text: 'Reads English, Urdu and Roman Urdu, answers from your own menus and terms, and collects event details for a quotation.',
+      technique: 'NLP: intent classification, retrieval-augmented answers, entity extraction',
+    },
+    features: [
+      'Replies on WhatsApp in the client’s language',
+      'Answers only from your knowledge base, never guesses prices',
+      'Collects event type, date and guests, then hands over for a quotation',
+      'Staff inbox with take over, hand back and booking from chat',
+    ],
+  },
 }
 
 // Full class strings so Tailwind can see them.
