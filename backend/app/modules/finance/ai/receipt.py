@@ -149,7 +149,7 @@ STRONG_TOTAL = ("grandtotal", "nettotal", "totaldue", "totalamount", "netpayable
 NOT_TOTAL = ("subtotal", "sub-total", "beforetax", "itemstotal", "tax", "gst", "vat", "discount", "cash", "change",
              "tendered", "received", "paid", "card", "tip", "service", "qty", "quantity", "items", "rate", "tel",
              "phone", "ntn", "strn", "inv", "invoice", "bill#", "billno", "receipt", "token", "table", "cashier",
-             "balance:", "saving", "rounding", "customer", "mob", "fbr", "pos")
+             "balance:", "saving", "rounding", "customer", "mob", "fbr", "pos", "fee", "commission", "charges")
 CURRENCIES = (
     (("pkr", "rs", "rs.", "rupees"), "PKR"), (("aed", "dhs", "dh", "dirham"), "AED"), (("usd", "us$", "$"), "USD"),
     (("gbp", "£"), "GBP"), (("eur", "€"), "EUR"), (("inr", "₹"), "INR"), (("sar", "riyal"), "SAR"),
@@ -330,6 +330,63 @@ def find_method(rows: list[Row]) -> str | None:
     return None
 
 
+# Banks and wallets in Pakistan (and a few in the Gulf), with the spellings slips use.
+BANKS = (
+    ("Meezan Bank", r"meezan"), ("HBL", r"\bhbl\b|habib\s*bank\s*limited|konnect"), ("UBL", r"\bubl\b|united\s*bank"),
+    ("MCB Bank", r"\bmcb\b"), ("Allied Bank", r"allied\s*bank|\babl\b|myabl"), ("Bank Alfalah", r"alfalah"),
+    ("Askari Bank", r"askari"), ("Faysal Bank", r"faysal"), ("Bank Al Habib", r"al\s*habib"),
+    ("Standard Chartered", r"standard\s*chartered"), ("Dubai Islamic Bank", r"dubai\s*islamic|\bdib\b"),
+    ("BankIslami", r"bank\s*islami"), ("JS Bank", r"\bjs\s*bank"), ("Soneri Bank", r"soneri"),
+    ("National Bank", r"national\s*bank|\bnbp\b"), ("Bank of Punjab", r"bank\s*of\s*punjab|\bbop\b"),
+    ("Sindh Bank", r"sindh\s*bank"), ("Al Baraka", r"al\s*baraka"), ("Habib Metro", r"habib\s*metro"),
+    ("Samba Bank", r"samba"), ("Silkbank", r"silk\s*bank"), ("Summit Bank", r"summit\s*bank"),
+    ("NayaPay", r"naya\s*pay"), ("SadaPay", r"sada\s*pay"), ("JazzCash", r"jazz\s*cash"), ("Easypaisa", r"easy\s*paisa"),
+    ("UPaisa", r"u\s*paisa"), ("Mashreq", r"mashreq"), ("Emirates NBD", r"emirates\s*nbd"), ("ADCB", r"\badcb\b"),
+)
+
+
+def _bank_in(text: str) -> str | None:
+    spaced = _spaced(text)
+    for name, pattern in BANKS:
+        if re.search(pattern, spaced, re.I):
+            return name
+    return None
+
+
+def find_banks(rows: list[Row]) -> tuple[str | None, str | None]:
+    """(sender's bank, receiver's bank) on a transfer slip: a bank or wallet named in the
+    "Sending from" block belongs to the sender, one in the "Sending to" block to the receiver."""
+    payer_bank = payee_bank = None
+    side = None
+    for row in rows:
+        spaced = _spaced(row.text).strip()
+        if _PAYER_LABEL.match(spaced) and not _PAYEE_LABEL.match(spaced):
+            side = "payer"
+        elif _PAYEE_LABEL.match(spaced) and spaced.lower() not in ("to",):
+            side = "payee"
+        elif re.search(r"purpose|fee|charges|ref|transaction\s*id", spaced, re.I):
+            side = None
+        bank = _bank_in(row.text)
+        if bank and side == "payer" and not payer_bank:
+            payer_bank = bank
+        elif bank and side == "payee" and not payee_bank:
+            payee_bank = bank
+    return payer_bank, payee_bank
+
+
+def find_bank_charges(rows: list[Row]) -> float | None:
+    """The fee on a slip: "Transaction Fee PKR 0", "Charges Rs. 25", "IBFT charges 50"."""
+    for row in rows:
+        if re.search(r"fee|charges|commission", row.text, re.I) and not re.search(r"service\s*charge", row.text, re.I):
+            text = re.sub(r"(pkr|rs\.?)\s*[oO]\b", r"\1 0", row.text, flags=re.I)  # "PKRO" is PKR 0
+            values = amounts_in(text)
+            if values:
+                return values[-1]
+            if re.search(r"(pkr|rs\.?)\s*0(\.0+)?\b|\bfree\b|\bnil\b", text, re.I):
+                return 0.0
+    return None
+
+
 def find_reference(rows: list[Row]) -> str | None:
     """The transaction reference or ID, e.g. "Transaction Ref No. 497618" -> "497618"."""
     for row in rows:
@@ -415,6 +472,9 @@ class ReceiptFields:
     payee: str | None = None
     method: str | None = None
     reference: str | None = None
+    payer_bank: str | None = None
+    payee_bank: str | None = None
+    bank_charges: float | None = None
 
 
 class ReceiptReader:
@@ -439,7 +499,9 @@ class ReceiptReader:
         total, confidence = self.pick_total(rows)
         return ReceiptFields(total, find_date(rows), find_vendor(rows), find_currency(rows), suggest_kind(rows),
                              round(confidence, 3), [r.text for r in rows], payer=find_payer(rows), payee=find_payee(rows),
-                             method=find_method(rows), reference=find_reference(rows))
+                             method=find_method(rows), reference=find_reference(rows),
+                             payer_bank=(banks := find_banks(rows))[0], payee_bank=banks[1],
+                             bank_charges=find_bank_charges(rows))
 
     def read(self, image: np.ndarray) -> ReceiptFields:
         start = time.perf_counter()

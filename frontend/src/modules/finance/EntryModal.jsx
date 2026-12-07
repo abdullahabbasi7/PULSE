@@ -9,7 +9,7 @@ import { CLAIM_KINDS, KIND, KINDS, METHODS, ReceiptImage, ReceiptScanner, ScanNo
 function blank(today, claim) {
   return {
     kind: claim ? 'fuel' : 'supplier_bill', entry_date: today, amount: '', method: 'cash', booking_id: '', staff_id: '',
-    party_name: '', reference: '', description: '', receipt_id: null, ocr_used: false,
+    party_name: '', reference: '', description: '', receipt_id: null, ocr_used: false, bank_name: '', bank_charges: '',
   }
 }
 
@@ -17,7 +17,8 @@ function fromEntry(e) {
   return {
     kind: e.kind, entry_date: e.entry_date, amount: String(Number(e.amount)), method: e.method, booking_id: e.booking_id || '',
     staff_id: e.staff_id || '', party_name: e.party_name || '', reference: e.reference || '', description: e.description || '',
-    receipt_id: e.receipt_id, ocr_used: e.ocr_used,
+    receipt_id: e.receipt_id, ocr_used: e.ocr_used, bank_name: e.bank_name || '',
+    bank_charges: e.bank_charges != null ? String(Number(e.bank_charges)) : '',
   }
 }
 
@@ -35,6 +36,7 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
   const current = form || (entry ? fromEntry(entry) : { ...blank(today, claim), ...preset })
   const set = (key) => (e) => setForm({ ...current, [key]: e.target.value })
   const needs = KIND[current.kind]?.needs
+  const banked = ['bank_transfer', 'mobile_wallet'].includes(current.method)
 
   function close() {
     setForm(null)
@@ -48,10 +50,18 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
   const partyFrom = (result, kind) =>
     (KIND[kind]?.dir === 'in' ? result.payer : result.payee) || result.vendor || ''
 
+  // The company's own bank: the sender's bank when money goes out, the receiver's when it comes in.
+  const bankFrom = (result, kind) => (KIND[kind]?.dir === 'in' ? result.payee_bank : result.payer_bank) || ''
+
   function changeKind(e) {
     const kind = e.target.value
     const auto = scan && current.party_name === partyFrom(scan, current.kind)
-    setForm({ ...current, kind, party_name: auto ? partyFrom(scan, kind) : current.party_name })
+    const autoBank = scan && current.bank_name === bankFrom(scan, current.kind)
+    setForm({
+      ...current, kind,
+      party_name: auto ? partyFrom(scan, kind) : current.party_name,
+      bank_name: autoBank ? bankFrom(scan, kind) : current.bank_name,
+    })
   }
 
   function scanned(result) {
@@ -67,6 +77,8 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
       kind: entry ? current.kind : suggested,
       method: result.method || current.method,
       reference: current.reference || result.reference || '',
+      bank_name: current.bank_name || bankFrom(result, entry ? current.kind : suggested),
+      bank_charges: result.bank_charges != null && current.bank_charges === '' ? String(Number(result.bank_charges)) : current.bank_charges,
     })
   }
 
@@ -77,6 +89,8 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
     const body = {
       entry_date: current.entry_date, amount: current.amount.trim(), method: current.method,
       reference: current.reference || null, description: current.description || null,
+      bank_name: banked ? current.bank_name.trim() || null : null,
+      bank_charges: banked && current.bank_charges !== '' ? current.bank_charges : null,
       booking_id: current.booking_id || null, receipt_id: current.receipt_id || null,
     }
     if (!entry) body.ocr_used = current.ocr_used
@@ -134,6 +148,17 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
           <Field id="f_date" type="date" kind="date" required label="Date" value={current.entry_date} max={today} onChange={set('entry_date')} />
           <Field id="f_amount" kind="money" required label={`Amount (${currency})`} inputMode="decimal" value={current.amount} onChange={set('amount')} />
           <SelectField id="f_method" label="Paid by" options={METHODS} value={current.method} onChange={set('method')} />
+          {banked && (
+            <>
+              <Field id="f_bank" label={current.method === 'mobile_wallet' ? 'Wallet name' : 'Bank name'}
+                placeholder={current.method === 'mobile_wallet' ? 'e.g. JazzCash, Easypaisa, NayaPay' : 'e.g. Meezan Bank, HBL, UBL'}
+                hint={scan && (scan.payer_bank || scan.payee_bank) ? `On the receipt: ${[scan.payer_bank && `from ${scan.payer_bank}`, scan.payee_bank && `to ${scan.payee_bank}`].filter(Boolean).join(', ')}` : 'Your bank or wallet for this payment'}
+                value={current.bank_name} onChange={set('bank_name')} />
+              <Field id="f_charges" kind="money" label={`Bank charges (${currency})`} inputMode="decimal" placeholder="0"
+                hint="Fee the bank took for this transfer, if any" value={current.bank_charges}
+                onChange={(e) => setForm({ ...current, bank_charges: e.target.value.replace(/[^\d.]/g, '') })} />
+            </>
+          )}
           {!claim && (
             <SelectField id="f_booking" label="Event" options={bookingOptions} value={current.booking_id} onChange={set('booking_id')}
               className="sm:col-span-2" />

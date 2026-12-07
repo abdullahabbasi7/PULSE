@@ -47,6 +47,13 @@ def test_entries_need_a_party_and_payments_link_to_the_booking_client(client, ne
     assert _entry(client, owner, amount="0").status_code == 422
 
 
+
+def test_bank_transfer_keeps_bank_name_and_charges(client, new_company):
+    owner, _ = new_company()
+    e = _ok(_entry(client, owner, method="bank_transfer", bank_name="Meezan Bank", bank_charges="25"))
+    assert e["bank_name"] == "Meezan Bank" and float(e["bank_charges"]) == 25
+    assert _entry(client, owner, bank_charges="-5").status_code == 422
+
 def test_balances_statement_and_reminder(client, new_company):
     owner, _ = new_company()
     past = _booking(client, owner, quoted_amount="300000", guest_count=200, event_date=(date.today() - timedelta(days=3)).isoformat())
@@ -173,6 +180,7 @@ def test_transfer_slip_amount_is_not_the_reference_number():
     assert amounts_in("PK*******5001") == [] and amounts_in("27 Nov 2026 11:08 PM") == []
     assert fields.payee == "Sara Malik" and fields.payer == "Aliraza Ali"  # money out vs money in
     assert fields.method == "bank_transfer" and fields.reference == "497618"
+    assert (fields.payer_bank, fields.payee_bank, fields.bank_charges) == (None, "NayaPay", 0.0)
 
 
 def _receipt_photo() -> str:

@@ -41,11 +41,13 @@ class EntryFields(BaseModel):
     method: Method = "cash"
     reference: str | None = Field(default=None, max_length=80)
     description: str | None = Field(default=None, max_length=500)
+    bank_name: str | None = Field(default=None, max_length=80)
+    bank_charges: Amount | None = Field(default=None, ge=0, le=Decimal("100000000"), max_digits=16, decimal_places=3)
     booking_id: uuid.UUID | None = None
     receipt_id: uuid.UUID | None = None
     ocr_used: bool = False
 
-    @field_validator("reference", "description")
+    @field_validator("reference", "description", "bank_name")
     @classmethod
     def _tidy(cls, v: str | None) -> str | None:
         return _clean(v)
@@ -71,12 +73,14 @@ class EntryUpdate(BaseModel):
     method: Method | None = None
     reference: str | None = Field(default=None, max_length=80)
     description: str | None = Field(default=None, max_length=500)
+    bank_name: str | None = Field(default=None, max_length=80)
+    bank_charges: Amount | None = Field(default=None, ge=0, le=Decimal("100000000"), max_digits=16, decimal_places=3)
     booking_id: uuid.UUID | None = None
     staff_id: uuid.UUID | None = None
     party_name: str | None = Field(default=None, max_length=120)
     receipt_id: uuid.UUID | None = None
 
-    @field_validator("reference", "description", "party_name")
+    @field_validator("reference", "description", "party_name", "bank_name")
     @classmethod
     def _tidy(cls, v: str | None) -> str | None:
         return _clean(v)
@@ -110,6 +114,8 @@ class EntryOut(BaseModel):
     method: str
     reference: str | None
     description: str | None
+    bank_name: str | None = None
+    bank_charges: Amount | None = None
     booking_id: uuid.UUID | None
     booking_label: str | None
     client_id: uuid.UUID | None
@@ -163,6 +169,9 @@ class ScanOut(BaseModel):
     payee: str | None = None  # ...and who received it ("Sending to")
     method: str | None = None  # cash, bank_transfer, card, cheque or mobile_wallet, when the receipt says
     reference: str | None = None  # transaction reference or ID
+    payer_bank: str | None = None  # bank or wallet of the sender
+    payee_bank: str | None = None  # ...and of the receiver
+    bank_charges: Amount | None = None  # "Transaction fee" / "Charges" on the slip
 
 
 class KindTotal(BaseModel):

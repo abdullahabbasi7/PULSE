@@ -130,7 +130,8 @@ class _Names:
     def out(self, e: LedgerEntry) -> EntryOut:
         return EntryOut(
             id=e.id, entry_date=e.entry_date, kind=e.kind, kind_label=KIND_LABELS[e.kind], direction=e.direction,
-            amount=e.amount, method=e.method, reference=e.reference, description=e.description, booking_id=e.booking_id,
+            amount=e.amount, method=e.method, reference=e.reference, description=e.description, bank_name=e.bank_name,
+            bank_charges=e.bank_charges, booking_id=e.booking_id,
             booking_label=self.bookings.get(e.booking_id) if e.booking_id else None, client_id=e.client_id,
             staff_id=e.staff_id, party_name=e.party_name, party=self.party(e), receipt_id=e.receipt_id, ocr_used=e.ocr_used,
             status=e.status, submitted_by=e.submitted_by, submitted_by_name=self.users.get(e.submitted_by),
@@ -525,6 +526,8 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
         currency_matches=(fields.currency == currency) if fields.currency else None,
         kind=fields.kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
         payer=fields.payer, payee=fields.payee, method=fields.method, reference=fields.reference,
+        payer_bank=fields.payer_bank, payee_bank=fields.payee_bank,
+        bank_charges=Decimal(str(fields.bank_charges)) if fields.bank_charges is not None else None,
     )
 
 
