@@ -3,7 +3,7 @@
 # - API docs: http://localhost:8000/docs
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16  # Postgres 16 + pgvector (M4 knowledge base)
     environment:
       POSTGRES_DB: pulse
       POSTGRES_USER: pulse          # owner role: runs migrations only
@@ -27,7 +27,7 @@ services:
       MIGRATION_DATABASE_URL: postgresql+psycopg://pulse:pulse_dev@db:5432/pulse
       JWT_SECRET: ${JWT_SECRET:-pulse-development-secret-change-me-0123456789}
       CORS_ORIGINS: '["http://localhost:5173"]'
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    command: sh -c "alembic upgrade heads && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     volumes:
       - ./backend:/app
     ports:
