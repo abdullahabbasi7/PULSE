@@ -42,6 +42,14 @@ function vehicleIcon(name, stale, colour) {
 // paths:    [{points: [[lat, lng], ...], colour, dashed}]
 // onPick:   called with {lat, lng} when the map is clicked (place picker)
 // picked:   {lat, lng} to show as a pin
+// Map tiles. The public tile.openstreetmap.org servers block apps that don't meet
+// their tile usage policy (we saw "403 Access blocked" from the Codespace), so we
+// use CARTO's free Voyager basemap, which is built on OpenStreetMap data and needs
+// no API key. Set VITE_MAP_TILE_URL to point at another provider if needed.
+const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+
 export function MapView({ places = [], vehicles = [], paths = [], onPick, picked, className = 'h-[420px]', fit = 'auto' }) {
   const box = useRef(null)
   const map = useRef(null)
@@ -53,9 +61,10 @@ export function MapView({ places = [], vehicles = [], paths = [], onPick, picked
 
   useEffect(() => {
     const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView(DEFAULT_CENTRE, 12)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      subdomains: 'abcd',
+      attribution: TILE_ATTRIBUTION,
     }).addTo(m)
     m.on('click', (e) => pickRef.current?.({ lat: Number(e.latlng.lat.toFixed(6)), lng: Number(e.latlng.lng.toFixed(6)) }))
     layer.current = L.layerGroup().addTo(m)
