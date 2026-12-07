@@ -12,7 +12,7 @@ Chapter 3 also says the requirements of Modules 4 to 12 are written in detail wh
 starts. The requirements below refine FR44. They are numbered FR44.1 to FR44.16 so that the
 numbering of Chapter 3 (and of M5 and M6, written in parallel) does not change. Every one of them
 follows the rules Chapter 3 already sets for the whole system: row-level security per company,
-role checks on every route, and **human approval for anything that commits the company**.
+role checks on every route, and human approval for anything that commits the company.
 
 ## Functional requirements
 
@@ -41,12 +41,12 @@ These refine the Chapter 3 targets for M4.
 
 | ID | Requirement |
 |---|---|
-| NFR-M4.1 | **Speed.** Without a hosted language model, the assistant shall reply within 1 second of the webhook call on the reference machine; with a hosted model, within 8 seconds, so that WhatsApp does not retry the delivery. |
-| NFR-M4.2 | **Grounding.** Every factual answer shall come from the company's knowledge base. When a hosted language model is used, it shall be told to answer only from the retrieved passages and to answer HANDOFF otherwise. |
-| NFR-M4.3 | **Accuracy targets.** Intent accuracy at least 0.85 and language detection accuracy at least 0.90 on held-out hand-written messages; knowledge-base retrieval shall put the right entry first for at least 80% of hand-written questions. Results are in `evaluation.md`. |
-| NFR-M4.4 | **Isolation.** Conversations, messages and knowledge-base passages are tenant tables with row-level security. The public webhook finds its company only through a database function that returns a single company for a secret webhook key. |
-| NFR-M4.5 | **Privacy.** Access tokens and app secrets are write-only through the API. Client messages are visible only to the company's owner, managers and staff. A client can stop automatic replies (FR44.15), and the owner can delete a conversation (FR44.16), as required by PECA 2016 and GDPR. |
-| NFR-M4.6 | **Works offline of paid services.** The concierge shall work fully without any paid language-model service; a hosted model (Claude) only improves the wording of answers and can be switched on with one setting. |
+| NFR-M4.1 | Speed: without a hosted language model, the assistant shall reply within 1 second of the webhook call on the reference machine; with a hosted model, within 8 seconds, so that WhatsApp does not retry the delivery. |
+| NFR-M4.2 | Grounding: every factual answer shall come from the company's knowledge base. When a hosted language model is used, it shall be told to answer only from the retrieved passages and to answer HANDOFF otherwise. |
+| NFR-M4.3 | Accuracy targets: intent accuracy at least 0.85 and language detection accuracy at least 0.90 on held-out hand-written messages; knowledge-base retrieval shall put the right entry first for at least 80% of hand-written questions. Results are in `evaluation.md`. |
+| NFR-M4.4 | Isolation: conversations, messages and knowledge-base passages are tenant tables with row-level security. The public webhook finds its company only through a database function that returns a single company for a secret webhook key. |
+| NFR-M4.5 | Privacy: access tokens and app secrets are write-only through the API. Client messages are visible only to the company's owner, managers and staff. A client can stop automatic replies (FR44.15), and the owner can delete a conversation (FR44.16), as required by PECA 2016 and GDPR. |
+| NFR-M4.6 | No paid services needed: the concierge shall work fully without any paid language-model service; a hosted model (Claude) only improves the wording of answers and can be switched on with one setting. |
 
 ## Traceability
 

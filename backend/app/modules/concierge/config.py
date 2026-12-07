@@ -23,7 +23,7 @@ class ConciergeSettings(BaseSettings):
     concierge_min_intent_confidence: float = 0.40
 
     # WhatsApp Cloud API (Graph API) version used to send replies.
-    whatsapp_graph_url: str = "https://graph.facebook.com/v21.0"
+    whatsapp_graph_url: str = "https://graph.facebook.com/v26.0"
     # When false, replies to WhatsApp conversations are stored but not sent (useful in development).
     whatsapp_send: bool = True
 
