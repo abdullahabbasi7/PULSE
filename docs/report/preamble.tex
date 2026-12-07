@@ -1,0 +1,70 @@
+% Shared preamble for the PULSE FYP documents (SDS and FYP-I final report).
+% Department format: 12pt Computer Modern, A4, 1-inch margins, 1.5 line spacing.
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{array,longtable,booktabs,multirow,tabularx}
+\usepackage{pifont}
+\usepackage{rotating}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelsep=colon}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,shapes.multipart,arrows.meta,fit,calc,backgrounds,er,matrix}
+\usepackage{pgf-umlsd}
+\usepackage[style=ieee,sorting=none,backend=biber,urldate=long,dashed=false]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\pagestyle{headings}
+
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\newcommand{\pulse}{PULSE}
+
+% Signature line used on the title and declaration pages
+\newcommand{\sigline}[2]{%
+  \begin{minipage}[t]{0.38\textwidth}\centering
+    \rule{0.75\linewidth}{0.4pt}\\[4pt]#1\\[2pt]#2
+  \end{minipage}}
+
+% Use-case description block (same headings as the department sample)
+\newenvironment{usecase}[2]{%
+  \subsection{#1: #2}}{}
+\newcommand{\ucfield}[1]{\par\noindent\textbf{#1}\ }
+
+% Test-case tables: Test Case | Objective | Steps | Data | Expected | Result
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{testtable}[2]{%
+  \small
+  \begin{longtable}{|P{1.15cm}|P{2.5cm}|P{3.4cm}|P{2.5cm}|P{3.2cm}|P{1.2cm}|}
+  \caption{#1}\label{#2}\\
+  \hline \textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/ Fail}\\ \hline
+  \endfirsthead
+  \multicolumn{6}{l}{\textit{Table \thetable{} -- continued from previous page}}\\ \hline
+  \textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/ Fail}\\ \hline
+  \endhead
+  \hline \multicolumn{6}{r}{\textit{Continued on next page}}\\
+  \endfoot
+  \hline
+  \endlastfoot}{\end{longtable}\normalsize}
+
+% Data dictionary tables: Field | Description | Type | Default | Not Null
+\newenvironment{datatable}[2]{%
+  \small
+  \begin{longtable}{|P{3.2cm}|P{5.6cm}|P{2.6cm}|P{2.2cm}|P{1.0cm}|}
+  \caption{#1}\label{#2}\\
+  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Default} & \textbf{Not Null}\\ \hline
+  \endfirsthead
+  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Default} & \textbf{Not Null}\\ \hline
+  \endhead
+  \hline
+  \endlastfoot}{\end{longtable}\normalsize}

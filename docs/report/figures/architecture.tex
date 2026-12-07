@@ -1,0 +1,28 @@
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=0.9cm,text width=2.6cm,fill=#1},
+  box/.default=white,
+  mod/.style={draw,rounded corners=2pt,align=center,minimum height=0.85cm,text width=2.75cm},
+  band/.style={draw,rounded corners=3pt,align=center,minimum height=0.6cm,text width=13.2cm}]
+% Access layer
+\node[box=blue!8] (wa) at (0,0) {WhatsApp\\(clients)};
+\node[box=blue!8,right=0.6cm of wa] (field) {Staff \& driver\\phones (PWA)};
+\node[box=blue!8,right=0.6cm of field] (dash) {Owner, manager \&\\accounts dashboard};
+\node[box=blue!8,right=0.6cm of dash] (plat) {Platform console\\(PULSE team)};
+% API band
+\node[band,fill=gray!10,below=0.55cm of $(field)!0.5!(dash)$] (api) {FastAPI REST API: JWT sign-in, role checks, company set on each database session};
+\node[band,fill=orange!8,below=0.3cm of api] (bot) {Optional: Agentic Operations Chatbot (tool-calling LLM over all modules)};
+\foreach \n in {wa,field,dash,plat} \draw[-{Stealth}] (\n.south) -- (\n.south |- api.north);
+% Modules
+\matrix (m) [below=0.35cm of bot, column sep=0.25cm, row sep=0.25cm, matrix of nodes, nodes={mod}] {
+  |[fill=green!10]| M1 Booking \&\\Live Event Board & |[fill=green!10]| M2 QR Inventory\\Tracker & |[fill=green!10]| M3 Face\\Attendance & |[fill=green!10]| M4 LLM-RAG\\Concierge\\
+  |[fill=green!10]| M5 Ledger, OCR\\\& Anomalies & |[fill=green!10]| M6 Fleet Telemetry\\\& Routing & M7 Quotation \&\\Menu Engine & M8 Resource\\Optimiser\\
+  M9 Kitchen\\Forecaster & M10 Generative\\Decor Designer & M11 Marketing \&\\Client Care & M12 Owner\\Dashboard\\
+};
+\node[draw,dashed,rounded corners=3pt,fit=(m),inner sep=4pt] (mods) {};
+% Data layer
+\node[box=yellow!10,below=0.6cm of m-3-1.south east,anchor=north,text width=3.6cm] (kb) {Knowledge base (pgvector)\\per-company menus \& terms};
+\node[box=yellow!10,right=0.5cm of kb,text width=3.6cm] (db) {Operations DB (PostgreSQL)\\row-level security per company};
+\node[box=yellow!10,right=0.5cm of db,text width=3.2cm] (media) {Media store\\per-company images};
+\foreach \n in {kb,db,media} \draw[{Stealth}-{Stealth}] (\n.north) -- (\n.north |- mods.south);
+\node[anchor=west,font=\scriptsize\itshape] at ($(mods.north west)+(0,0.15)$) {Every company workspace (Company A, Company B, \dots) uses the same modules on its own rows};
+\end{tikzpicture}
