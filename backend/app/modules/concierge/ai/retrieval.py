@@ -61,13 +61,15 @@ def embed(text: str) -> np.ndarray:
 def rerank(question: str, hits: list, title_of=lambda h: h.title, text_of=lambda h: h.text, cosine_of=lambda h: h.score):
     """Re-score vector-search candidates: 60% cosine similarity, 25% share of the question's concepts
     found in the passage (this is what links an Urdu-script question to an English passage),
-    15% similarity to the entry title. Returns (score, hit) pairs, best first."""
+    15% match with the entry title (vector similarity or shared concepts, whichever is higher). Returns (score, hit) pairs, best first."""
     q_concepts = set(concepts(question))
     q_vector = embed(question)
     scored = []
     for h in hits:
         coverage = len(q_concepts & set(concepts(text_of(h)))) / len(q_concepts) if q_concepts else 0.0
-        title_sim = float(embed(title_of(h)) @ q_vector)
+        title = title_of(h)
+        title_coverage = len(q_concepts & set(concepts(title))) / len(q_concepts) if q_concepts else 0.0
+        title_sim = max(float(embed(title) @ q_vector), title_coverage)
         scored.append((0.6 * cosine_of(h) + 0.25 * coverage + 0.15 * title_sim, h))
     scored.sort(key=lambda pair: -pair[0])
     return scored

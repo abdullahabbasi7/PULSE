@@ -164,7 +164,7 @@ def handle_incoming(
     received = now()
     incoming = ConversationMessage(
         id=uuid.uuid4(), company_id=company_id, conversation_id=conv.id, direction="in", sender="client",
-        text=body, wa_message_id=wa_message_id, delivery="received",
+        text=body, wa_message_id=wa_message_id, delivery="received", created_at=received,
     )
     session.add(incoming)
     conv.unread += 1
@@ -214,7 +214,7 @@ def handle_incoming(
     if reply_text:
         reply = ConversationMessage(
             id=uuid.uuid4(), company_id=company_id, conversation_id=conv.id, direction="out",
-            sender="assistant", text=reply_text, language=decision.language if decision else None,
+            sender="assistant", text=reply_text, language=decision.language if decision else None, created_at=now(),
         )
         session.add(reply)
         _deliver(session, conv, reply, cfg)
@@ -227,7 +227,7 @@ def staff_reply(session: Session, conv: Conversation, user: User, body: str) -> 
     cfg = get_settings(session, conv.company_id)
     message = ConversationMessage(
         id=uuid.uuid4(), company_id=conv.company_id, conversation_id=conv.id, direction="out",
-        sender="staff", staff_id=user.id, text=body,
+        sender="staff", staff_id=user.id, text=body, created_at=now(),
     )
     session.add(message)
     _deliver(session, conv, message, cfg)

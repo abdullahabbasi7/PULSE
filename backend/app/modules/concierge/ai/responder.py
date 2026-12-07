@@ -142,11 +142,19 @@ def answer_question(text: str, intent: str, language: str, search: Callable[[str
     written = llm.write_answer(text, [h.text for h in used], language, company)
     if written:
         return written, used, "llm"
+    # The best passage, plus the best passage of a second entry when it scores close to the first:
+    # a question such as "advance kitna hai?" touches both the payment and the cancellation terms.
     best = used[0]
-    answer = f"{replies.say('answer_intro', language)}\n*{best.title}*\n{_best_lines(text, best.text)}"
+    chosen = [best]
+    second = next((h for h in used[1:] if h.entry_id != best.entry_id), None)
+    if second is not None and second.score >= 0.6 * best.score:
+        chosen.append(second)
+    limit = 3 if len(chosen) == 1 else 2
+    sections = [f"*{h.title}*\n{_best_lines(text, h.text, limit)}" for h in chosen]
+    answer = replies.say("answer_intro", language) + "\n" + "\n\n".join(sections)
     if intent == "ask_price":
         answer += "\n" + replies.say("price_note", language)
-    return answer, [best], "retrieval"
+    return answer, chosen, "retrieval"
 
 
 def respond(
