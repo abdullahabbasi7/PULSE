@@ -151,6 +151,7 @@ The database enforces this too: the app's own database role cannot change a comp
 | M1 | Inquiry reader: reads a WhatsApp or email inquiry (English or Roman Urdu) and fills the booking form | TF-IDF + logistic regression for event type; MaxEnt BIO tagger for date, time, guests, venue and dishes | 98.6% of fields correct on 20 hand-written messages; event type 100%, entity F1 0.997 on synthetic test set |
 | M2 | Equipment predictor: how many plates, glasses, chafing dishes and so on to send | Gradient-boosted regression per category, trained on simulated past events | 5.9% weighted error against 31.2% for the usual rule of thumb (81% lower) |
 | M3 | Face check-in with anti-spoofing | YuNet face detector, SFace embeddings (cosine match), head-turn liveness challenge | A still photo or screen fails the liveness check; only embeddings are stored, never photos |
+| M6 | Fleet: arrival estimates for each stop, and routes for the day's deliveries | Gradient-boosted travel-time model (distance, hour, weekday); Google OR-Tools vehicle routing with time windows and capacities | ETA error 2.5 min against 12.8 min for a fixed 30 km/h; planner 20% less driving and 93% of stops on time against 85% for first-come (simulated data). See [docs/m6-fleet](docs/m6-fleet/README.md) |
 | M4 | WhatsApp concierge: answers clients in English, Urdu and Roman Urdu from the company's own knowledge base, collects event details, hands over to staff | Rule-based language detection; TF-IDF + logistic regression intents; pgvector retrieval with multilingual n-gram/concept vectors and re-ranking; M1 tagger for event details; optional Claude answer writer | Intents 0.889 accuracy (keyword baseline 0.689); language 1.00; retrieval hit@1 0.912 (word TF-IDF 0.588). See [docs/m4-concierge](docs/m4-concierge/README.md) |
 
 ## Project layout
@@ -167,6 +168,7 @@ backend/
       bookings/    M1 — Abdullah
       inventory/   M2 — Amna
       attendance/  M3 — Atiqa
+      fleet/       M6 — Atiqa
   migrations/      Alembic migrations (one file per change)
   scripts/         seed_demo.py
   tests/
@@ -180,6 +182,7 @@ frontend/
       bookings/    M1 — Abdullah
       inventory/   M2 — Amna
       attendance/  M3 — Atiqa
+      fleet/       M6 — Atiqa
 db/init/           creates the pulse_app database role
 ```
 
@@ -200,6 +203,7 @@ Motion follows one rule: animate in response to what the user does (opening, sav
 | M1 Bookings & Events | ✓ | ✓ | ✓ | ✓ | |
 | M2 Inventory | ✓ | ✓ | ✓ | | |
 | M3 Staff & Attendance | ✓ | ✓ | ✓ | | ✓ |
+| M6 Fleet & Routes | ✓ | ✓ | | ✓ (own trips) | |
 | Team Accounts | ✓ | ✓ (view, add) | | | |
 | Company Settings | ✓ | | | | |
 
