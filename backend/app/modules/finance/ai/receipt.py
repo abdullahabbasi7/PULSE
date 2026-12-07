@@ -374,6 +374,26 @@ def find_banks(rows: list[Row]) -> tuple[str | None, str | None]:
     return payer_bank, payee_bank
 
 
+def find_account_tails(rows: list[Row]) -> tuple[str | None, str | None]:
+    """Last digits of the masked accounts on a transfer slip, (sender's, receiver's):
+    "PK*******5001" -> "5001". The same account always belongs to the same bank, so a bank
+    the user typed once for an account can be filled in by itself next time."""
+    payer = payee = None
+    side = None
+    for row in rows:
+        spaced = _spaced(row.text).strip()
+        if _PAYER_LABEL.match(spaced) and not _PAYEE_LABEL.match(spaced):
+            side = "payer"
+        elif _PAYEE_LABEL.match(spaced) and spaced.lower() != "to":
+            side = "payee"
+        m = re.search(r"\*{2,}\s*(\d{3,4})\b", row.text)
+        if m and side == "payer" and not payer:
+            payer = m.group(1)
+        elif m and side == "payee" and not payee:
+            payee = m.group(1)
+    return payer, payee
+
+
 def find_bank_charges(rows: list[Row]) -> float | None:
     """The fee on a slip: "Transaction Fee PKR 0", "Charges Rs. 25", "IBFT charges 50"."""
     for row in rows:
@@ -475,6 +495,8 @@ class ReceiptFields:
     payer_bank: str | None = None
     payee_bank: str | None = None
     bank_charges: float | None = None
+    payer_account: str | None = None
+    payee_account: str | None = None
 
 
 class ReceiptReader:
@@ -501,7 +523,8 @@ class ReceiptReader:
                              round(confidence, 3), [r.text for r in rows], payer=find_payer(rows), payee=find_payee(rows),
                              method=find_method(rows), reference=find_reference(rows),
                              payer_bank=(banks := find_banks(rows))[0], payee_bank=banks[1],
-                             bank_charges=find_bank_charges(rows))
+                             bank_charges=find_bank_charges(rows),
+                             payer_account=(tails := find_account_tails(rows))[0], payee_account=tails[1])
 
     def read(self, image: np.ndarray) -> ReceiptFields:
         start = time.perf_counter()

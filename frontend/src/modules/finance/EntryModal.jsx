@@ -51,7 +51,15 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
     (KIND[kind]?.dir === 'in' ? result.payer : result.payee) || result.vendor || ''
 
   // The company's own bank: the sender's bank when money goes out, the receiver's when it comes in.
-  const bankFrom = (result, kind) => (KIND[kind]?.dir === 'in' ? result.payee_bank : result.payer_bank) || ''
+  // The server reads it from the receipt or, when the bank app only shows a logo, remembers it
+  // from earlier entries for the same account or the company's latest transfer.
+  const bankFrom = (result, kind) => (KIND[kind]?.dir === 'in' ? result.bank_in : result.bank_out) || ''
+  const bankSource = (result, kind) => (KIND[kind]?.dir === 'in' ? result.bank_source_in : result.bank_source_out)
+  const BANK_SOURCE = {
+    receipt: 'Read from the receipt',
+    account: 'Remembered for this account from an earlier entry',
+    recent: 'Remembered from your last bank transfer. Change it if this one was different.',
+  }
 
   function changeKind(e) {
     const kind = e.target.value
@@ -152,7 +160,13 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
             <>
               <Field id="f_bank" label={current.method === 'mobile_wallet' ? 'Wallet name' : 'Bank name'}
                 placeholder={current.method === 'mobile_wallet' ? 'e.g. JazzCash, Easypaisa, NayaPay' : 'e.g. Meezan Bank, HBL, UBL'}
-                hint={scan && (scan.payer_bank || scan.payee_bank) ? `On the receipt: ${[scan.payer_bank && `from ${scan.payer_bank}`, scan.payee_bank && `to ${scan.payee_bank}`].filter(Boolean).join(', ')}` : 'Your bank or wallet for this payment'}
+                hint={
+                  scan && current.bank_name && current.bank_name === bankFrom(scan, current.kind)
+                    ? BANK_SOURCE[bankSource(scan, current.kind)]
+                    : scan && !current.bank_name
+                      ? 'The receipt shows your bank only as a logo. Type it once and it will be filled in next time.'
+                      : 'Your bank or wallet for this payment'
+                }
                 value={current.bank_name} onChange={set('bank_name')} />
               <Field id="f_charges" kind="money" label={`Bank charges (${currency})`} inputMode="decimal" placeholder="0"
                 hint="Fee the bank took for this transfer, if any" value={current.bank_charges}

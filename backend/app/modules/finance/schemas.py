@@ -172,6 +172,10 @@ class ScanOut(BaseModel):
     payer_bank: str | None = None  # bank or wallet of the sender
     payee_bank: str | None = None  # ...and of the receiver
     bank_charges: Amount | None = None  # "Transaction fee" / "Charges" on the slip
+    bank_out: str | None = None  # the company's bank when this is money out (the sender's side)
+    bank_in: str | None = None  # ...and when it is money in (the receiver's side)
+    bank_source_out: str | None = None  # receipt | account | recent: how bank_out was found
+    bank_source_in: str | None = None
 
 
 class KindTotal(BaseModel):

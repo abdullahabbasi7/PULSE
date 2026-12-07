@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session, require_roles
@@ -496,6 +496,34 @@ def my_claims(session: Session = Depends(get_session), user: User = Depends(requ
 
 # ---------------------------------------------------------------- receipts (OCR)
 
+def _own_bank(session: Session, direction: str, on_receipt: str | None, account: str | None) -> tuple[str | None, str | None]:
+    """The company's bank for a scanned transfer, in this order:
+    1. named on the receipt in text;
+    2. the bank saved on an earlier entry whose receipt showed the same account (last digits);
+    3. the bank on the company's latest bank transfer in the same direction.
+    Bank apps often show their own name only as a logo, so 2 and 3 learn it from the user."""
+    if on_receipt:
+        return on_receipt, "receipt"
+    if account:
+        # Our account is the sender on money out and the receiver on money in, in this scan and in earlier ones.
+        bank = session.scalar(
+            select(LedgerEntry.bank_name).join(LedgerReceipt, LedgerReceipt.id == LedgerEntry.receipt_id)
+            .where(LedgerEntry.bank_name.is_not(None), LedgerEntry.status != "void",
+                   or_(and_(LedgerEntry.direction == "out", LedgerReceipt.ocr["payer_account"].astext == account),
+                       and_(LedgerEntry.direction == "in", LedgerReceipt.ocr["payee_account"].astext == account)))
+            .order_by(LedgerEntry.created_at.desc()).limit(1)
+        )
+        if bank:
+            return bank, "account"
+    bank = session.scalar(
+        select(LedgerEntry.bank_name)
+        .where(LedgerEntry.bank_name.is_not(None), LedgerEntry.direction == direction, LedgerEntry.status != "void",
+               LedgerEntry.method.in_(("bank_transfer", "mobile_wallet")))
+        .order_by(LedgerEntry.created_at.desc()).limit(1)
+    )
+    return (bank, "recent") if bank else (None, None)
+
+
 @router.post("/receipts/scan", response_model=ScanOut)
 def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: User = Depends(require_roles(*EVERYONE))) -> ScanOut:
     """Read a receipt photo and suggest the fields; the user checks them before saving (FR45.11 to FR45.14)."""
@@ -507,7 +535,8 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
     try:
         fields = get_receipt_reader().read(image)
         found = {"total": fields.total, "date": fields.date.isoformat() if fields.date else None, "vendor": fields.vendor,
-                 "currency": fields.currency, "kind": fields.kind, "confidence": fields.confidence, "text": fields.text}
+                 "currency": fields.currency, "kind": fields.kind, "confidence": fields.confidence, "text": fields.text,
+                 "payer_account": fields.payer_account, "payee_account": fields.payee_account}
     except receipt_ai.OcrUnavailable as error:
         fields, found = None, {"error": str(error)}
     receipt = LedgerReceipt(id=uuid.uuid4(), company_id=user.company_id, image=jpeg, ocr=found, uploaded_by=user.id)
@@ -518,6 +547,8 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
                        kind="other_expense", confidence=0.0, text=["The receipt reader is not installed; enter the amounts by hand."],
                        seconds=0.0)
     today = company_today(session, user.company_id)
+    bank_out, source_out = _own_bank(session, "out", fields.payer_bank, fields.payer_account)
+    bank_in, source_in = _own_bank(session, "in", fields.payee_bank, fields.payee_account)
     return ScanOut(
         receipt_id=receipt.id,
         total=Decimal(str(round(fields.total, 3))) if fields.total else None,
@@ -527,6 +558,7 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
         kind=fields.kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
         payer=fields.payer, payee=fields.payee, method=fields.method, reference=fields.reference,
         payer_bank=fields.payer_bank, payee_bank=fields.payee_bank,
+        bank_out=bank_out, bank_in=bank_in, bank_source_out=source_out, bank_source_in=source_in,
         bank_charges=Decimal(str(fields.bank_charges)) if fields.bank_charges is not None else None,
     )
 

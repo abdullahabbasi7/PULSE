@@ -181,6 +181,7 @@ def test_transfer_slip_amount_is_not_the_reference_number():
     assert fields.payee == "Sara Malik" and fields.payer == "Aliraza Ali"  # money out vs money in
     assert fields.method == "bank_transfer" and fields.reference == "497618"
     assert (fields.payer_bank, fields.payee_bank, fields.bank_charges) == (None, "NayaPay", 0.0)
+    assert (fields.payer_account, fields.payee_account) == ("5001", None)  # the payee's account line was not in this OCR
 
 
 def _receipt_photo() -> str:
