@@ -23,7 +23,7 @@ function Overview({ summary, currency }) {
       <Stat label="Money in" value={money(summary.money_in, currency)} tone="text-kashi-700" hint="This month" />
       <Stat label="Money out" value={money(summary.money_out, currency)} hint="This month" />
       <Stat label="Net" value={money(summary.net, currency)} tone={Number(summary.net) < 0 ? 'text-red-700' : 'text-ink-900'} hint="This month" />
-      <Stat label="Needs a look" value={`${summary.open_flags} flags · ${summary.pending_claims} claims`} hint="Flags and claims waiting for review" />
+      <Stat label="Needs a look" value={`${summary.open_flags} ${summary.open_flags === 1 ? 'flag' : 'flags'} · ${summary.pending_claims} ${summary.pending_claims === 1 ? 'claim' : 'claims'}`} hint="Flags and claims waiting for review" />
     </div>
   )
 }

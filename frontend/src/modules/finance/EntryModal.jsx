@@ -26,7 +26,7 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
   const { company } = useAuth()
   const guard = useFormGuard()
   const today = todayIn(company.timezone)
-  const bookings = useBookingChoices()
+  const bookings = useBookingChoices(open && !claim)
   const staff = useApi(open && !claim ? '/attendance/staff' : null)
   const [form, setForm] = useState(null)
   const [scan, setScan] = useState(null)
@@ -121,8 +121,10 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
           <Field id="f_date" type="date" kind="date" required label="Date" value={current.entry_date} max={today} onChange={set('entry_date')} />
           <Field id="f_amount" kind="money" required label={`Amount (${currency})`} inputMode="decimal" value={current.amount} onChange={set('amount')} />
           <SelectField id="f_method" label="Paid by" options={METHODS} value={current.method} onChange={set('method')} />
-          <SelectField id="f_booking" label="Event" options={bookingOptions} value={current.booking_id} onChange={set('booking_id')}
-            className="sm:col-span-2" />
+          {!claim && (
+            <SelectField id="f_booking" label="Event" options={bookingOptions} value={current.booking_id} onChange={set('booking_id')}
+              className="sm:col-span-2" />
+          )}
           {!claim && needs !== 'booking' && (
             <SelectField id="f_staff" label="Staff member" options={staffOptions} value={current.staff_id} onChange={set('staff_id')} />
           )}

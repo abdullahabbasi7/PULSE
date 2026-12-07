@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAuth } from '../../auth/AuthProvider.jsx'
 import { Badge, Button } from '../../components/ui/index.js'
 import { Icon } from '../../layout/icons.jsx'
 import { api, ApiError, errorText, getTokens } from '../../lib/api.js'
-import { addDays, todayIn } from '../../lib/format.js'
-import { query, useApi } from '../../lib/useApi.js'
+import { useApi } from '../../lib/useApi.js'
 
 export const FIN_ROLES = ['owner', 'manager', 'accounts']
 export const CONTROL_ROLES = ['owner', 'accounts']
@@ -73,15 +71,9 @@ export function money(value, currency, { sign = false } = {}) {
 }
 
 // Bookings from six months back to three months ahead, for linking entries to events.
-export function useBookingChoices() {
-  const { company } = useAuth()
-  const today = todayIn(company.timezone)
-  const { data } = useApi(`/bookings${query({ date_from: addDays(today, -180), date_to: addDays(today, 90) })}`)
-  return (data || []).map((b) => ({
-    value: b.id,
-    label: `${b.event_date} · ${b.client?.name || 'Client'} · ${b.event_type.replace('_', ' ')}`,
-    status: b.status,
-  }))
+export function useBookingChoices(enabled = true) {
+  const { data } = useApi(enabled ? '/finance/bookings' : null)
+  return (data || []).map((b) => ({ value: b.id, label: b.label, status: b.status }))
 }
 
 // Shrinks a photo in the browser before upload (receipts stay readable at 1600 px).

@@ -289,6 +289,22 @@ def set_settings(body: SettingsIn, session: Session = Depends(get_session), user
     return SettingsOut(currency=body.currency, is_set=True, kinds=KIND_LABELS, directions=KINDS)
 
 
+# ---------------------------------------------------------------- choices
+
+@router.get("/bookings")
+def booking_choices(session: Session = Depends(get_session), user: User = Depends(require_roles(*FIN))) -> list[dict]:
+    """Bookings from six months back to three months ahead, for linking entries to events.
+    (Accounts staff cannot open the bookings module itself.)"""
+    today = company_today(session, user.company_id)
+    rows = session.execute(
+        select(Booking, Client).join(Client, Client.id == Booking.client_id)
+        .where(Booking.event_date >= today - timedelta(days=180), Booking.event_date <= today + timedelta(days=90))
+        .order_by(Booking.event_date.desc())
+    ).all()
+    return [{"id": b.id, "label": _booking_label(b, c), "status": b.status, "event_date": b.event_date,
+             "quoted_amount": b.quoted_amount} for b, c in rows]
+
+
 # ---------------------------------------------------------------- entries
 
 @router.get("/entries", response_model=list[EntryOut])

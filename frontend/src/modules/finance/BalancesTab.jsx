@@ -163,8 +163,8 @@ export function WagesTab({ currency, range, setRange, onChanged }) {
       <Card bodyClassName="" title="Wages due" description="Days present from Staff & Attendance times each person's daily wage, minus wages already paid in these dates."
         actions={
           <div className="flex gap-2">
-            <input type="date" aria-label="From" className={`${CONTROL} w-40 py-2`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            <input type="date" aria-label="To" className={`${CONTROL} w-40 py-2`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            <input type="date" aria-label="From" style={{ width: "9.5rem" }} className={`${CONTROL} py-2`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            <input type="date" aria-label="To" style={{ width: "9.5rem" }} className={`${CONTROL} py-2`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
           </div>
         }
       >

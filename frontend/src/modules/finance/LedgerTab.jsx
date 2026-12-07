@@ -70,13 +70,13 @@ export function LedgerTab({ currency, range, setRange, onOpen, onAdd, version })
       <Card bodyClassName="" title="Ledger" description="Every payment in and out, newest first. Click an entry for its receipt and history."
         actions={
           <div className="flex flex-wrap gap-2">
-            <input type="date" aria-label="From" className={`${CONTROL} w-40 py-2`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            <input type="date" aria-label="To" className={`${CONTROL} w-40 py-2`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
-            <select aria-label="Type" className={`${CONTROL} w-44 py-2`} value={kind} onChange={(e) => setKind(e.target.value)}>
+            <input type="date" aria-label="From" style={{ width: "9.5rem" }} className={`${CONTROL} py-2`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            <input type="date" aria-label="To" style={{ width: "9.5rem" }} className={`${CONTROL} py-2`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            <select aria-label="Type" style={{ width: "11rem" }} className={`${CONTROL} py-2`} value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="">All types</option>
               {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
-            <input type="search" aria-label="Search" placeholder="Search party or note" className={`${CONTROL} w-48 py-2`} value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" aria-label="Search" placeholder="Search party or note" style={{ width: "12rem" }} className={`${CONTROL} py-2`} value={q} onChange={(e) => setQ(e.target.value)} />
             <Button variant="secondary" onClick={download}><Icon name="download" className="h-4 w-4" /> CSV</Button>
             <Button onClick={onAdd}><Icon name="plus" className="h-4 w-4" strokeWidth={2.2} /> New entry</Button>
           </div>
