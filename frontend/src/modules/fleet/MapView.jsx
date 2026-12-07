@@ -42,13 +42,13 @@ function vehicleIcon(name, stale, colour) {
 // paths:    [{points: [[lat, lng], ...], colour, dashed}]
 // onPick:   called with {lat, lng} when the map is clicked (place picker)
 // picked:   {lat, lng} to show as a pin
-// Map tiles. The public tile.openstreetmap.org servers block apps that don't meet
-// their tile usage policy (we saw "403 Access blocked" from the Codespace), so we
-// use CARTO's free Voyager basemap, which is built on OpenStreetMap data and needs
-// no API key. Set VITE_MAP_TILE_URL to point at another provider if needed.
-const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+// Map tiles come through our own API (backend/app/modules/fleet/tiles.py). The backend
+// fetches them from OpenStreetMap with a proper User-Agent, falls back to Esri, and caches
+// them, so no API key is needed and a Codespace isn't blocked. Set VITE_MAP_TILE_URL to load
+// tiles straight from another provider instead.
+const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || '/api/v1/fleet/tiles/{z}/{x}/{y}.png'
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &middot; Tiles: OpenStreetMap / Esri'
 
 export function MapView({ places = [], vehicles = [], paths = [], onPick, picked, className = 'h-[420px]', fit = 'auto' }) {
   const box = useRef(null)
@@ -63,7 +63,6 @@ export function MapView({ places = [], vehicles = [], paths = [], onPick, picked
     const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView(DEFAULT_CENTRE, 12)
     L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      subdomains: 'abcd',
       attribution: TILE_ATTRIBUTION,
     }).addTo(m)
     m.on('click', (e) => pickRef.current?.({ lat: Number(e.latlng.lat.toFixed(6)), lng: Number(e.latlng.lng.toFixed(6)) }))

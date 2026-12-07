@@ -388,3 +388,26 @@ def test_fleet_is_private_to_each_company(client, fleet, new_company):
     assert r.status_code == 404
     # The same plate can be registered by a different company.
     assert client.post(f"{API}/vehicles", headers=other, json={"name": "V", "plate_number": "LEA-1234"}).status_code == 201
+
+
+def test_map_tiles_fall_back_to_the_next_provider_and_check_tile_numbers(monkeypatch, tmp_path):
+    import pytest
+    from fastapi import HTTPException
+
+    from app.modules.fleet import tiles
+
+    monkeypatch.setattr(tiles, "CACHE_DIR", tmp_path)
+    monkeypatch.setenv("FLEET_TILE_UPSTREAMS", "https://down.example/{z}/{x}/{y}.png,https://up.example/{z}/{x}/{y}.png")
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        if "down" in url:
+            raise OSError("403")
+        return b"\x89PNG tile", "image/png"
+
+    assert tiles.get_tile(12, 2880, 1645, fetcher=fake) == (b"\x89PNG tile", "image/png")
+    assert calls == ["https://down.example/12/2880/1645.png", "https://up.example/12/2880/1645.png"]
+    assert tiles.get_tile(12, 2880, 1645, fetcher=fake)[0] == b"\x89PNG tile" and len(calls) == 2  # from the cache
+    with pytest.raises(HTTPException):
+        tiles.get_tile(3, 99, 1, fetcher=fake)
