@@ -6,7 +6,7 @@ import { api, errorText } from '../../lib/api.js'
 import { useApi, query } from '../../lib/useApi.js'
 import { addDays, clockTime } from '../../lib/format.js'
 import { MapView, routeColour } from './MapView.jsx'
-import { BLANK_STOP, StopsEditor, stopBody } from './StopsEditor.jsx'
+import { BLANK_STOP, StopsEditor, stopBody, windowProblem } from './StopsEditor.jsx'
 
 function minus(hhmm, minutes) {
   const [h, m] = hhmm.split(':').map(Number)
@@ -59,6 +59,8 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
   async function propose() {
     if (stops.some((s) => !s.place_id)) return setError('Choose a place for every stop.')
     if (!vehicleIds.length) return setError('Choose at least one vehicle.')
+    const badWindow = stops.findIndex((st) => windowProblem(st))
+    if (badWindow >= 0) return setError(`Stop ${badWindow + 1}: "Arrive before" must be later than "Arrive after". Fix the time shown in red.`)
     const heavy = biggest && stops.findIndex((st) => Number(st.load_kg || 0) > biggest.capacity_kg)
     if (biggest && heavy >= 0) {
       return setError(`Stop ${heavy + 1} carries ${Number(stops[heavy].load_kg).toLocaleString()} kg, more than the biggest vehicle chosen (${biggest.name}, ${biggest.capacity_kg.toLocaleString()} kg). Split it into smaller stops or choose a bigger vehicle.`)

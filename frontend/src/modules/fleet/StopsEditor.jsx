@@ -7,6 +7,31 @@ import { PURPOSES } from './shared.jsx'
 
 export const BLANK_STOP = { place_id: '', booking_id: '', purpose: 'deliver', window_start: '', window_end: '', service_minutes: '20', load_kg: '' }
 
+// "15:55" -> "3:55 PM (afternoon)", so AM and PM can't be mixed up.
+export function timeLabel(hhmm) {
+  if (!hhmm) return ''
+  const [h, m] = hhmm.split(':').map(Number)
+  const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night'
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} (${part})`
+}
+
+const toMinutes = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+// What is wrong with a stop's time window, in plain words, plus a suggested fix
+// when AM/PM looks swapped (e.g. 3:55 AM to 12:55 AM -> 12:55 PM).
+export function windowProblem(s) {
+  if (!s.window_start || !s.window_end) return null
+  const start = toMinutes(s.window_start)
+  const end = toMinutes(s.window_end)
+  if (end > start) return null
+  const flipped = (end + 12 * 60) % (24 * 60)
+  const fix = flipped > start ? `${String(Math.floor(flipped / 60)).padStart(2, '0')}:${String(flipped % 60).padStart(2, '0')}` : null
+  return { message: '"Arrive before" must be later than "Arrive after".', fix }
+}
+
 // Turns editor rows into the API's StopIn shape.
 export function stopBody(s) {
   return {
@@ -61,10 +86,32 @@ export function StopsEditor({ stops, setStops, places, bookings = [], ordered = 
           <label className="text-xs text-ink-600">
             Arrive after
             <input type="time" className={small} value={s.window_start} onChange={(e) => update(i, 'window_start', e.target.value)} />
+            {s.window_start && <span className="mt-0.5 block text-ink-500">{timeLabel(s.window_start)}</span>}
           </label>
           <label className="text-xs text-ink-600">
             Arrive before
-            <input type="time" className={small} value={s.window_end} onChange={(e) => update(i, 'window_end', e.target.value)} />
+            <input
+              type="time"
+              className={`${small} ${windowProblem(s) ? '!border-red-400 !ring-red-200' : ''}`}
+              value={s.window_end}
+              onChange={(e) => update(i, 'window_end', e.target.value)}
+              aria-invalid={Boolean(windowProblem(s))}
+            />
+            {s.window_end && !windowProblem(s) && <span className="mt-0.5 block text-ink-500">{timeLabel(s.window_end)}</span>}
+            {windowProblem(s) && (
+              <span className="mt-0.5 block text-red-600">
+                {windowProblem(s).message}
+                {windowProblem(s).fix && (
+                  <>
+                    {' '}Did you mean{' '}
+                    <button type="button" className="font-semibold underline" onClick={() => update(i, 'window_end', windowProblem(s).fix)}>
+                      {timeLabel(windowProblem(s).fix).replace(/ \(.*\)$/, '')}
+                    </button>
+                    ?
+                  </>
+                )}
+              </span>
+            )}
           </label>
           <label className="text-xs text-ink-600">
             Minutes there

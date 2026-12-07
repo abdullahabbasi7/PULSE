@@ -7,7 +7,7 @@ import { useApi, query } from '../../lib/useApi.js'
 import { addDays, clockTime, formatDate } from '../../lib/format.js'
 import { MapView } from './MapView.jsx'
 import { StopStatus, TripStatus, windowText } from './shared.jsx'
-import { BLANK_STOP, StopsEditor, stopBody } from './StopsEditor.jsx'
+import { BLANK_STOP, StopsEditor, stopBody, windowProblem } from './StopsEditor.jsx'
 
 function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved, onPlaceAdded }) {
   const depot = places.find((p) => p.kind === 'depot')
@@ -35,6 +35,11 @@ function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved, 
   async function save() {
     if (stops.some((s) => !s.place_id)) {
       setError('Choose a place for every stop.')
+      return
+    }
+    const badWindow = stops.findIndex((st) => windowProblem(st))
+    if (badWindow >= 0) {
+      setError(`Stop ${badWindow + 1}: "Arrive before" must be later than "Arrive after". Fix the time shown in red.`)
       return
     }
     setBusy(true)
