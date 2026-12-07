@@ -89,6 +89,18 @@ def test_greeting_rule_only_takes_bare_greetings():
         assert not is_greeting(text), text
 
 
+def test_closing_and_salaam_replies_match_the_message():
+    from app.modules.concierge.ai.replies import closing_reply, is_closing, with_salaam_back
+
+    assert closing_reply("shukriya", "roman_ur").startswith("Koi baat nahi!")
+    assert closing_reply("Allah hafiz", "roman_ur").startswith("Allah Hafiz!")
+    assert closing_reply("ok thanks bye", "en").startswith("You're welcome! Goodbye, take care!")
+    assert closing_reply("ok", "en").startswith("Great!")
+    assert is_closing("theek hai shukriya") and not is_closing("thanks, what is the menu?")
+    assert with_salaam_back("salam, gold package ka rate?", "roman_ur", "Gold: Rs 3,100").startswith("Wa alaikum assalam! Gold")
+    assert with_salaam_back("gold package ka rate?", "roman_ur", "Gold: Rs 3,100") == "Gold: Rs 3,100"
+
+
 def test_greeting_reply_returns_salaam_and_answers_how_are_you():
     from app.modules.concierge.ai.replies import greeting_reply
 

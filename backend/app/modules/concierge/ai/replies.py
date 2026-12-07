@@ -37,14 +37,23 @@ TEXT = {
         "ur": "السلام علیکم، {company} میں خوش آمدید! میں ورچوئل اسسٹنٹ ہوں۔ مینو، پیکج یا شرائط کے بارے میں پوچھیں، یا اپنی تقریب کی تفصیل بتائیں (تقریب، تاریخ اور مہمانوں کی تعداد)۔",
     },
     "welcome_body": {
-        "en": "Welcome to {company}! I'm the virtual assistant. Ask me about our menus, packages and terms, or tell me about your event (type, date and number of guests).",
-        "roman_ur": "{company} mein khush aamdeed! Main virtual assistant hoon. Menu, packages ya terms ke baare mein poochein, ya apne event ki tafseel batayein (event, tareekh aur mehmanon ki tadaad).",
-        "ur": "{company} میں خوش آمدید! میں ورچوئل اسسٹنٹ ہوں۔ مینو، پیکج یا شرائط کے بارے میں پوچھیں، یا اپنی تقریب کی تفصیل بتائیں (تقریب، تاریخ اور مہمانوں کی تعداد)۔",
+        "en": "Welcome to {company}! I'm the {company} virtual assistant. Ask me about our menus, packages and terms, or tell me about your event (type, date and number of guests).",
+        "roman_ur": "{company} mein khush aamdeed! Main {company} ka virtual assistant hoon. Menu, packages ya terms ke baare mein poochein, ya apne event ki tafseel batayein (event, tareekh aur mehmanon ki tadaad).",
+        "ur": "{company} میں خوش آمدید! میں {company} کا ورچوئل اسسٹنٹ ہوں۔ مینو، پیکج یا شرائط کے بارے میں پوچھیں، یا اپنی تقریب کی تفصیل بتائیں (تقریب، تاریخ اور مہمانوں کی تعداد)۔",
     },
     "salaam_back": {
         "en": "Wa alaikum assalam!",
         "roman_ur": "Wa alaikum assalam!",
         "ur": "وعلیکم السلام!",
+    },
+    "good_time": {"en": "{time}!", "roman_ur": "{time}!", "ur": "{time}!"},
+    "thanks_back": {"en": "You're welcome!", "roman_ur": "Koi baat nahi!", "ur": "کوئی بات نہیں!"},
+    "bye_back": {"en": "Goodbye, take care!", "roman_ur": "Allah Hafiz!", "ur": "اللہ حافظ!"},
+    "ok_back": {"en": "Great!", "roman_ur": "Ji, theek hai!", "ur": "جی، ٹھیک ہے!"},
+    "closing_tail": {
+        "en": "If you need anything for your event, just message us here.",
+        "roman_ur": "Event ke baare mein kuch bhi poochna ho to yahin message karein.",
+        "ur": "تقریب کے بارے میں کچھ بھی پوچھنا ہو تو یہیں پیغام کریں۔",
     },
     "hello": {"en": "Hello!", "roman_ur": "Hello!", "ur": "ہیلو!"},
     "doing_well": {
@@ -142,10 +151,47 @@ _HOW_ARE_YOU = re.compile(
 _HELLO = re.compile(r"\b(hi+|hel+o|hey+|good\s+(morning|afternoon|evening))\b|ہیلو", re.IGNORECASE)
 
 
+_GOOD_TIME = re.compile(r"\bgood\s+(morning|afternoon|evening)\b", re.IGNORECASE)
+_THANKS = re.compile(r"\b(thank\w*|thx|ty|shukri\w*|jazak\w*|meh?e?rbani)\b|شکریہ|جزاک|مہربانی", re.IGNORECASE)
+_BYE = re.compile(r"\b(bye\w*|good\s*night|take\s+care|(khuda|allah)\s*hafiz|see\s+you)\b|خدا\s*حافظ|اللہ\s*حافظ", re.IGNORECASE)
+_CLOSING_ONLY = re.compile(
+    r"^(\s|[!.,،۔]|ok(ay)?|ji|jee|g|acha|achha|theek|thik|hai|alright|noted|perfect|great|so|much|a|lot|you|very|bohat|bahut|"
+    r"sir|bhai|will|get|back|thank\w*|thx|ty|shukri\w*|jazak\w*|bye\w*|good\s*night|take\s+care|khuda|allah|hafiz|"
+    r"see|soon|شکریہ|بہت|جزاک|اللہ|خدا|حافظ|ٹھیک|ہے|جی)+$",
+    re.IGNORECASE,
+)
+
+
+def is_closing(text: str) -> bool:
+    """A message made only of thanks / ok / goodbye words ("ok thanks", "Allah hafiz")."""
+    return bool(_CLOSING_ONLY.match(text.strip()))
+
+
+def closing_reply(text: str, language: str) -> str:
+    """Answer thanks with "you're welcome", a goodbye with a goodbye, and a plain "ok" with an ok."""
+    parts = []
+    if _THANKS.search(text):
+        parts.append(say("thanks_back", language))
+    if _BYE.search(text):
+        parts.append(say("bye_back", language))
+    if not parts:
+        parts.append(say("ok_back", language))
+    parts.append(say("closing_tail", language))
+    return " ".join(parts)
+
+
 def is_greeting(text: str) -> bool:
     """Rule check that runs before the classifier: a message made only of a salaam, hello or
     "how are you" ("assalam o alaikum", "AoA", "salam", "kya hal hai") is always a greeting."""
     return not has_content(text) and bool(_SALAAM.search(text) or _HELLO.search(text) or _HOW_ARE_YOU.search(text))
+
+
+def with_salaam_back(text: str, language: str, reply: str) -> str:
+    """Put "Wa alaikum assalam!" in front of a reply to a message that opens with a salaam."""
+    back = say("salaam_back", language)
+    if _SALAAM.search(text) and not reply.startswith(back):
+        return f"{back} {reply}"
+    return reply
 
 
 def greeting_reply(text: str, language: str, company: str) -> str:
@@ -155,9 +201,13 @@ def greeting_reply(text: str, language: str, company: str) -> str:
     if _SALAAM.search(text):
         parts.append(say("salaam_back", language))
     if _HOW_ARE_YOU.search(text):
-        if not parts:
+        if not parts and _GOOD_TIME.search(text):
+            parts.append(say("good_time", language, time=_GOOD_TIME.search(text).group(0).capitalize()))
+        elif not parts:
             parts.append(say("hello", language))
         parts.append(say("doing_well", language))
+    if not parts and _GOOD_TIME.search(text):
+        parts.append(say("good_time", language, time=_GOOD_TIME.search(text).group(0).capitalize()))
     if not parts:
         return say("welcome", language, company=company)
     parts.append(say("welcome_body", language, company=company))

@@ -34,7 +34,7 @@ ROMAN_URDU_WORDS = {
     "aap", "ap", "apka", "apki", "apke", "aapka", "aapki", "aapke", "hum", "humein", "hamein", "humara", "hamara",
     "mera", "meri", "mere", "tum", "unka", "uska", "yeh", "ye", "woh", "wo", "yahan", "wahan",
     "nahi", "nahin", "nai", "haan", "ji", "jee", "bhai", "bhi", "aur", "ya", "lekin", "magar", "agar", "toh",
-    "acha", "achha", "theek", "thik", "shukriya", "meherbani", "salam", "aoa", "assalam", "walaikum", "alaikum", "assalamualaikum", "asalamualaikum", "assalamoalaikum",
+    "acha", "achha", "theek", "thik", "shukriya", "meherbani", "salam", "aoa", "assalam", "walaikum", "alaikum", "assalamualaikum", "asalamualaikum", "assalamoalaikum", "allah", "khuda", "hafiz", "jazakallah",
     "shadi", "shaadi", "baraat", "barat", "walima", "valima", "mehndi", "mangni", "aqeeqa", "khana", "khane",
     "log", "logon", "bande", "mehman", "mehmaan", "afraad", "sau", "hazar", "hazaar", "tareekh", "tarikh",
     "kal", "parson", "aaj", "agle", "agla", "agli", "aglay", "pichle", "raat", "shaam", "subah", "dopehar", "baje",
