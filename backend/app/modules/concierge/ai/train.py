@@ -27,7 +27,7 @@ from app.modules.concierge.ai.demo_kb import DEMO_KB
 from app.modules.concierge.ai.intent_data import INTENTS, generate
 from app.modules.concierge.ai.intents import IntentClassifier
 from app.modules.concierge.ai.language import detect_language
-from app.modules.concierge.ai.retrieval import embed, split_passages
+from app.modules.concierge.ai.retrieval import embed, rerank, split_passages
 
 MODEL_FILE = "concierge_intents.joblib"
 METRICS_FILE = "concierge_metrics.json"
@@ -164,9 +164,18 @@ def evaluate_retrieval() -> dict:
             ranks.append(ordered.index(expected) + 1)
         return ranks
 
+    titles = {e["key"]: e["title"] for e in DEMO_KB}
     matrix = np.array([embed(p) for _, p in passages])
     queries = np.array([embed(q) for q, _ in RETRIEVAL_QUESTIONS])
-    ours = ranks_for(queries @ matrix.T)
+    cosine = queries @ matrix.T
+    vectors_only = ranks_for(cosine)
+    hybrid = np.zeros_like(cosine)
+    for qi, (question, _) in enumerate(RETRIEVAL_QUESTIONS):
+        candidates = [(pi, float(cosine[qi, pi])) for pi in range(len(passages))]
+        for score, (pi, _) in rerank(question, candidates, title_of=lambda c: titles[keys[c[0]]],
+                                     text_of=lambda c: passages[c[0]][1], cosine_of=lambda c: c[1]):
+            hybrid[qi, pi] = score
+    ours = ranks_for(hybrid)
 
     tfidf = TfidfVectorizer().fit([p for _, p in passages])
     base = (tfidf.transform([q for q, _ in RETRIEVAL_QUESTIONS]) @ tfidf.transform([p for _, p in passages]).T).toarray()
@@ -178,7 +187,8 @@ def evaluate_retrieval() -> dict:
     return {
         "questions": len(RETRIEVAL_QUESTIONS),
         "passages": len(passages),
-        "multilingual_vectors": _rank_metrics(ours),
+        "hybrid_reranked": _rank_metrics(ours),
+        "multilingual_vectors_only": _rank_metrics(vectors_only),
         "word_tfidf_baseline": _rank_metrics(baseline),
         "by_language": {lang: _rank_metrics(r) | {"n": len(r)} for lang, r in sorted(by_language.items())},
     }
