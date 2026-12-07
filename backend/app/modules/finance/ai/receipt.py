@@ -394,6 +394,41 @@ def find_account_tails(rows: list[Row]) -> tuple[str | None, str | None]:
     return payer, payee
 
 
+def _name_key(text: str) -> str:
+    """Letters and digits only, lower case: OCR often drops spaces ("ROYALCATERERS")."""
+    text = _ACCOUNT_SUFFIX.sub("", text)
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def same_party(a: str | None, b: str | None) -> bool:
+    """Fuzzy match of two names: equal or nearly equal, or one contains the other
+    ("Royal Caterers" in "ROYAL CATERERS PVT LTD")."""
+    from difflib import SequenceMatcher
+
+    x, y = _name_key(a or ""), _name_key(b or "")
+    if len(x) < 4 or len(y) < 4:
+        return False
+    if x in y or y in x:
+        return min(len(x), len(y)) >= 6 or x == y
+    return SequenceMatcher(None, x, y).ratio() >= 0.85
+
+
+def transfer_direction(payer: str | None, payee: str | None, payer_account: str | None, payee_account: str | None,
+                       our_names: list[str], our_accounts: set[str]) -> tuple[str | None, str | None]:
+    """Money out if we sent it, money in otherwise (the user's rule for transfer slips).
+    Returns (direction, reason); (None, None) when the receipt has no sender at all, such as a shop bill."""
+    if not payer and not payee:
+        return None, None
+    ours = lambda name, account: (account and account in our_accounts) or any(same_party(name, n) for n in our_names)  # noqa: E731
+    if payer and ours(payer, payer_account):
+        return "out", f"Money out: the sender ({payer}) is your company."
+    if payee and ours(payee, payee_account):
+        return "in", f"Money in: it was sent to your company ({payee})."
+    if payer:
+        return "in", f"Money in: the sender ({payer}) is not your company."
+    return "out", "Money out: no sender is shown on the receipt."
+
+
 def find_bank_charges(rows: list[Row]) -> float | None:
     """The fee on a slip: "Transaction Fee PKR 0", "Charges Rs. 25", "IBFT charges 50"."""
     for row in rows:

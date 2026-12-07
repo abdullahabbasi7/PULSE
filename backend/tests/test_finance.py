@@ -184,6 +184,18 @@ def test_transfer_slip_amount_is_not_the_reference_number():
     assert (fields.payer_account, fields.payee_account) == ("5001", None)  # the payee's account line was not in this OCR
 
 
+
+def test_transfer_direction_follows_who_sent_it():
+    from app.modules.finance.ai.receipt import transfer_direction
+
+    us = ["Royal Caterers", "Sana Malik"]
+    assert transfer_direction("ROYALCATERERS", "Hassan Masood", None, None, us, set())[0] == "out"
+    assert transfer_direction("Sana  Malik", "Hassan Masood", None, None, us, set())[0] == "out"
+    assert transfer_direction("Hassan Masood", "Royal Caterers Pvt Ltd", None, None, us, set())[0] == "in"
+    assert transfer_direction("Hassan Masood", "Bilal Traders", None, None, us, set())[0] == "in"  # not us: money in
+    assert transfer_direction("Ali Raza", "Bilal", "5001", None, us, {"5001"})[0] == "out"  # our account
+    assert transfer_direction(None, None, None, None, us, set()) == (None, None)  # shop bill: unchanged
+
 def _receipt_photo() -> str:
     font = ImageFont.load_default(size=24)
     img = Image.new("RGB", (560, 640), "white")

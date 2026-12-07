@@ -176,6 +176,8 @@ class ScanOut(BaseModel):
     bank_in: str | None = None  # ...and when it is money in (the receiver's side)
     bank_source_out: str | None = None  # receipt | account | recent: how bank_out was found
     bank_source_in: str | None = None
+    direction: str | None = None  # in or out, decided from the sender on a transfer slip
+    direction_reason: str | None = None
 
 
 class KindTotal(BaseModel):

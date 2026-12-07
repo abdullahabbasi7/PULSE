@@ -184,6 +184,9 @@ export function ScanNote({ scan, currency }) {
           {` · ${Math.round(scan.confidence * 100)}% sure of the total · ${scan.seconds}s`}
         </p>
       )}
+      {read && scan.direction_reason && (
+        <p className="mt-1 text-brand-800">{scan.direction_reason} You can change the Type below.</p>
+      )}
       {scan.currency_matches === false && (
         <p className="mt-1 font-medium text-saffron-800">
           The receipt is in {scan.currency}, but your ledger is in {currency}. Convert the amount before saving.

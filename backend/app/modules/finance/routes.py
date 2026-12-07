@@ -496,6 +496,21 @@ def my_claims(session: Session = Depends(get_session), user: User = Depends(requ
 
 # ---------------------------------------------------------------- receipts (OCR)
 
+def _transfer_direction(session: Session, user: User, fields) -> tuple[str | None, str | None]:
+    """Who is "us" on a transfer slip: the company name, the names of its people, and the accounts
+    it used on earlier scanned transfers (our account is the sender on money out, the receiver on money in)."""
+    if not (fields.payer or fields.payee):
+        return None, None
+    names = [session.get(Company, user.company_id).name]
+    names += list(session.scalars(select(User.full_name).where(User.company_id == user.company_id)))
+    rows = session.execute(
+        select(LedgerEntry.direction, LedgerReceipt.ocr).join(LedgerReceipt, LedgerReceipt.id == LedgerEntry.receipt_id)
+        .where(LedgerEntry.status != "void")
+    ).all()
+    accounts = {(ocr or {}).get("payer_account" if d == "out" else "payee_account") for d, ocr in rows} - {None}
+    return receipt_ai.transfer_direction(fields.payer, fields.payee, fields.payer_account, fields.payee_account, names, accounts)
+
+
 def _own_bank(session: Session, direction: str, on_receipt: str | None, account: str | None) -> tuple[str | None, str | None]:
     """The company's bank for a scanned transfer, in this order:
     1. named on the receipt in text;
@@ -547,6 +562,12 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
                        kind="other_expense", confidence=0.0, text=["The receipt reader is not installed; enter the amounts by hand."],
                        seconds=0.0)
     today = company_today(session, user.company_id)
+    direction, why = _transfer_direction(session, user, fields)
+    kind = fields.kind
+    if direction == "in":
+        kind = "other_income"
+    elif direction == "out" and kind == "other_income":
+        kind = "other_expense"
     bank_out, source_out = _own_bank(session, "out", fields.payer_bank, fields.payer_account)
     bank_in, source_in = _own_bank(session, "in", fields.payee_bank, fields.payee_account)
     return ScanOut(
@@ -555,7 +576,8 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
         date=fields.date if fields.date and fields.date <= today + timedelta(days=1) else None,
         vendor=fields.vendor, currency=fields.currency,
         currency_matches=(fields.currency == currency) if fields.currency else None,
-        kind=fields.kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
+        kind=kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
+        direction=direction, direction_reason=why,
         payer=fields.payer, payee=fields.payee, method=fields.method, reference=fields.reference,
         payer_bank=fields.payer_bank, payee_bank=fields.payee_bank,
         bank_out=bank_out, bank_in=bank_in, bank_source_out=source_out, bank_source_in=source_in,
