@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from app.modules.concierge.ai.retrieval import has_content
+
 FIELD_NAMES = {
     "event_type": {"en": "the type of event", "roman_ur": "event ki qisam (shadi, walima, mehndi...)", "ur": "تقریب کی قسم"},
     "event_date": {"en": "the date", "roman_ur": "tareekh", "ur": "تاریخ"},
@@ -129,12 +131,21 @@ def _format_date(value: str) -> str:
         return value
 
 
-_SALAAM = re.compile(r"\b(a?s+a?la+m|sala+m|slam|aoa|assalamu?alaikum)\b|السلام|سلام", re.IGNORECASE)
+_SALAAM = re.compile(r"(?<!\w)(a?s+a?la+m\w*|sala+m\w*|slam|aoa)(?!\w)|السلام|سلام", re.IGNORECASE)
 _HOW_ARE_YOU = re.compile(
     r"\b(k[iy]a\s+ha+l|ha+l\s+cha+l|ka[iy]?se\s+(ho|hain)|kaisay|kesay|kaisi\s+ho|how\s+(are|r)\s+(you|u)|how\s+do\s+you\s+do)\b"
     r"|کیا\s*حال|کیسے\s*ہیں|کیسے\s*ہو",
     re.IGNORECASE,
 )
+
+
+_HELLO = re.compile(r"\b(hi+|hel+o|hey+|good\s+(morning|afternoon|evening))\b|ہیلو", re.IGNORECASE)
+
+
+def is_greeting(text: str) -> bool:
+    """Rule check that runs before the classifier: a message made only of a salaam, hello or
+    "how are you" ("assalam o alaikum", "AoA", "salam", "kya hal hai") is always a greeting."""
+    return not has_content(text) and bool(_SALAAM.search(text) or _HELLO.search(text) or _HOW_ARE_YOU.search(text))
 
 
 def greeting_reply(text: str, language: str, company: str) -> str:

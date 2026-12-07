@@ -54,9 +54,14 @@ SMALL_TALK = {
 }
 
 
+# Other spellings of the salaam: asalamualaikum, assalamoalaikum, walaikumassalam ...
+_SALAAM_WORD = re.compile(r"^(a?s+a?la+m\w*|sala+m\w*|w?a?alaikum\w*|walaikum\w*)$")
+
+
 def has_content(text: str) -> bool:
     """True when the message has at least one word worth searching for (not just a greeting)."""
-    return any(w.strip("،؟۔") not in SMALL_TALK for w in _clean(text).split())
+    words = (w.strip("،؟۔") for w in _clean(text).split())
+    return any(w not in SMALL_TALK and not _SALAAM_WORD.match(w) for w in words)
 
 
 def _clean(text: str) -> str:

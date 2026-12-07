@@ -3,6 +3,8 @@
 import json
 import random
 
+import pytest
+
 from app.modules.concierge import whatsapp
 from app.modules.concierge.ai.demo_kb import DEMO_KB
 from app.modules.concierge.ai.language import concepts, detect_language
@@ -67,6 +69,24 @@ def test_small_talk_matches_no_passage_and_gets_a_welcome(client, new_company):
     assert out["incoming"]["intent"] == "greeting"
     assert out["reply"]["text"].startswith("Wa alaikum assalam! Main theek hoon")
     assert out["conversation"]["status"] == "bot"
+
+
+@pytest.mark.parametrize("text", ["assalam o alaikum", "Assalam o alaikum!", "salam", "aoa", "AoA", "assalamualaikum", "السلام علیکم"])
+def test_salaam_alone_is_always_a_greeting(client, new_company, text):
+    headers, _ = new_company()
+    out = _say(client, headers, text)
+    assert out["incoming"]["intent"] == "greeting"
+    assert out["reply"]["text"].startswith(("Wa alaikum assalam!", "وعلیکم السلام!"))
+    assert out["conversation"]["status"] == "bot"
+
+
+def test_greeting_rule_only_takes_bare_greetings():
+    from app.modules.concierge.ai.replies import is_greeting
+
+    for text in ("assalam o alaikum", "salam", "aoa", "assalamualaikum", "hi", "Good evening", "kya hal ha", "how are you"):
+        assert is_greeting(text), text
+    for text in ("thanks", "assalam o alaikum, gold package ka rate?", "salam, shadi 20 jan ko hai", "hi menu bhej dein"):
+        assert not is_greeting(text), text
 
 
 def test_greeting_reply_returns_salaam_and_answers_how_are_you():

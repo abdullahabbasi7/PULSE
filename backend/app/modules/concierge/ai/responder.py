@@ -175,6 +175,9 @@ def respond(
         return Decision(language=language, reply=replies.say("opted_out", language), opt_out=True, details=details)
 
     prediction = intents.predict(text)
+    if replies.is_greeting(text):
+        # Bare greetings are decided by rule, so a retrained model can never send a salaam to staff.
+        prediction = {"intent": "greeting", "confidence": 1.0, "alternatives": []}
     intent, confidence = prediction["intent"], prediction["confidence"]
     d = Decision(language=language, intent=intent, confidence=confidence, alternatives=prediction["alternatives"],
                  details=dict(details))
