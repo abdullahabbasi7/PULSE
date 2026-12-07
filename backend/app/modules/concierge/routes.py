@@ -178,11 +178,14 @@ def delete_entry(entry_id: uuid.UUID, session: Session = Depends(get_session), _
 
 @router.post("/knowledge/search", response_model=list[SearchHit])
 def test_search(body: SearchIn, session: Session = Depends(get_session), _: User = Depends(require_roles(*INBOX))) -> list[SearchHit]:
-    """Shows which passages the assistant would use for a question, and their scores."""
+    """Shows which passages the assistant would use for a question, and their scores.
+
+    Only passages at or above the relevance threshold are returned, the same cut-off the
+    assistant uses, so an empty list means "no passage matches" (e.g. small talk like "kya hal ha")."""
     threshold = concierge_settings.concierge_min_similarity
-    ranked = rerank(body.question, service.search(session, body.question))
+    ranked = [(score, h) for score, h in rerank(body.question, service.search(session, body.question)) if score >= threshold]
     return [
-        SearchHit(entry_id=h.entry_id, title=h.title, kind=h.kind, text=h.text, score=round(score, 3), used=i == 0 and score >= threshold)
+        SearchHit(entry_id=h.entry_id, title=h.title, kind=h.kind, text=h.text, score=round(score, 3), used=i == 0)
         for i, (score, h) in enumerate(ranked[:5])
     ]
 
