@@ -92,3 +92,9 @@
     \node[font=\scriptsize,align=center,below] at (0,-0.42) {#3};
     \coordinate (#1) at (0,0);
   \end{scope}}
+
+% Test function names in the test plan: typewriter, breakable after underscores.
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_}
+\makeatother
+\DeclareUrlCommand\tn{\urlstyle{tt}}
