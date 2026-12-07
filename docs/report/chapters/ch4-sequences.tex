@@ -1,37 +1,37 @@
 \section{Sequence Diagrams}\label{sec:sequence}
 A sequence diagram shows the messages that pass between the parts of a system, in time order from top to bottom, while one use case runs \cite{booch2005uml}. In the diagrams below the left-most lifeline is the person or outside system that starts the use case, the React application runs in their browser, and the FastAPI service, the AI components and PostgreSQL follow. Each arrow is labelled with the REST route or the function called, and the dashed return arrow carries the answer. Every request to a company route also passes through two steps that are not repeated in each diagram: the access token is checked and the caller's role compared with the route's list, and the company is set on the database session so that row-level security applies.
 
-\newcommand{\sdfig}[3]{\begin{figure}[H]\centering\resizebox{#3}{!}{\input{figures/sequences/#1}}\caption{#2}\label{fig:sd-#1}\end{figure}}
+\newcommand{\sdfig}[3]{\begin{figure}[htbp]\centering\resizebox{#3}{!}{\input{figures/sequences/#1}}\caption{#2}\label{fig:sd-#1}\end{figure}}
 
 \subsection*{Platform base}
 Figure~\ref{fig:sd-signin} shows sign-in (UC03). The account is found by email or mobile number, the lock and the company's status are checked before the password, and a failed attempt gives the same message whether or not the account exists. Figure~\ref{fig:sd-approval} shows a platform administrator approving a company (UC02). The console has its own tokens, and the decision is written through a database function, because the application's own role cannot write a company's status.
-\sdfig{signin}{Sequence Diagram for Sign In}{\textwidth}
-\sdfig{approval}{Sequence Diagram for Company Approval}{\textwidth}
+\sdfig{signin}{Sequence Diagram for Sign In}{0.78\textwidth}
+\sdfig{approval}{Sequence Diagram for Company Approval}{0.78\textwidth}
 
 \subsection*{Module 1: Booking Engine}
 Figure~\ref{fig:sd-booking} shows a booking made from a pasted client message (UC05). The inquiry reader only fills in the form; the booking is saved when the manager presses save.
-\sdfig{booking}{Sequence Diagram for Creating a Booking from a Client Message}{\textwidth}
+\sdfig{booking}{Sequence Diagram for Creating a Booking from a Client Message}{0.78\textwidth}
 
 \subsection*{Module 2: QR Inventory}
 Figure~\ref{fig:sd-qr} shows equipment sent out to an event by scanning its QR label (UC07).
-\sdfig{qr}{Sequence Diagram for QR Check-Out}{\textwidth}
+\sdfig{qr}{Sequence Diagram for QR Check-Out}{0.78\textwidth}
 
 \subsection*{Module 3: Face Attendance}
 Figure~\ref{fig:sd-enrol} shows face registration (UC09) and Figure~\ref{fig:sd-checkin} a face check-in with the liveness challenge (UC10).
-\sdfig{enrol}{Sequence Diagram for Face Registration}{\textwidth}
-\sdfig{checkin}{Sequence Diagram for Face Check-In}{\textwidth}
+\sdfig{enrol}{Sequence Diagram for Face Registration}{0.78\textwidth}
+\sdfig{checkin}{Sequence Diagram for Face Check-In}{0.78\textwidth}
 
 \subsection*{Module 4: WhatsApp Concierge}
 Figure~\ref{fig:sd-whatsapp} shows a client's WhatsApp message answered from the knowledge base (UC11). The webhook is public, so the company is found from the secret key in its address and the request's signature is checked before anything else. Figure~\ref{fig:sd-inbox} shows staff taking over a waiting conversation and turning it into a booking (UC12).
-\sdfig{whatsapp}{Sequence Diagram for a Client Message on WhatsApp}{\textwidth}
-\sdfig{inbox}{Sequence Diagram for Taking Over a Conversation and Creating a Booking}{\textwidth}
+\sdfig{whatsapp}{Sequence Diagram for a Client Message on WhatsApp}{0.78\textwidth}
+\sdfig{inbox}{Sequence Diagram for Taking Over a Conversation and Creating a Booking}{0.78\textwidth}
 
 \subsection*{Module 5: Ledger}
 Figure~\ref{fig:sd-receipt} shows a ledger entry recorded from a receipt photo and scored for anomalies (UC14). Figure~\ref{fig:sd-claim} shows an expense claim submitted by a driver and approved by accounts (UC15).
-\sdfig{receipt}{Sequence Diagram for Recording an Entry from a Receipt}{\textwidth}
-\sdfig{claim}{Sequence Diagram for an Expense Claim}{\textwidth}
+\sdfig{receipt}{Sequence Diagram for Recording an Entry from a Receipt}{0.78\textwidth}
+\sdfig{claim}{Sequence Diagram for an Expense Claim}{0.78\textwidth}
 
 \subsection*{Module 6: Fleet}
 Figure~\ref{fig:sd-route} shows the route planner proposing a day's routes and the manager approving them (UC17). Figure~\ref{fig:sd-tracking} shows a driver's phone streaming its position while the manager's live map receives it (UC18, UC19).
-\sdfig{route}{Sequence Diagram for Route Planning}{\textwidth}
-\sdfig{tracking}{Sequence Diagram for Live Tracking}{\textwidth}
+\sdfig{route}{Sequence Diagram for Route Planning}{0.78\textwidth}
+\sdfig{tracking}{Sequence Diagram for Live Tracking}{0.78\textwidth}

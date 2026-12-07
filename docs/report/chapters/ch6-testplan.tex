@@ -1,131 +1,146 @@
 \chapter{Test Plan}\label{ch:testplan}
 
-Testing in PULSE has two jobs. It checks that each requirement in Chapter~\ref{ch:srs} is met, and it catches regressions when a new increment changes code that earlier modules depend on. Most of the checks are automated. They are written with pytest, run against a real PostgreSQL 16 database with the row-level security policies switched on, and they call the API the same way the web app does. Testing the database layer for real matters here, because company isolation is enforced by PostgreSQL and not by the Python code alone, so a mocked database would hide the very faults we most need to find \cite{myers2011}.
+Testing in PULSE has two jobs. It checks that each requirement in Chapter~\ref{ch:srs} is met, and it catches regressions when a new increment changes code that earlier modules depend on. Most checks are automated with pytest. They run against a real PostgreSQL 16 database with row-level security switched on and call the API the same way the web app does. A mocked database would hide the faults we most need to find, because company isolation is enforced by PostgreSQL and not by the Python code alone \cite{myers2011}.
 
-The AI components need a second kind of check. A unit test can show that a model loads and returns an answer of the right shape, but it cannot show that the answer is good. For that, each model is scored on held-out data against a simple baseline, following the advice of Breck et al.\ that a machine learning system should be tested on its data and model quality as well as on its code \cite{breck2017mltest}. Those scores are listed in Table~\ref{tab:airesults}, and the test cases below refer to them rather than repeat them.
+The AI components need a second kind of check. A unit test shows that a model loads and returns an answer of the right shape, but not that the answer is good. For that, each model is scored on held-out data against a simple baseline, as Breck et al.\ recommend for machine learning systems \cite{breck2017mltest}. The scores are in Table~\ref{tab:airesults}.
 
-The tables use the layout of the department template. ``Pass'' means the test was run and passed. ``Fail'' means it was run and did not meet the requirement. ``Planned'' means the test is designed but has not yet been run, and no result is claimed for it.
+In the tables, ``Pass'' means the test was run and passed, ``Fail'' means it was run and did not meet the requirement, and ``Planned'' means it is designed but not yet run. The last step of each automated case names the test function that carries it out.
 
-\paragraph{Test environment.} Ubuntu 24.04, Python 3.13, PostgreSQL 16 with pgvector, FastAPI served by uvicorn with a single worker, on a cloud container with no GPU. The merged code of Modules 1--6 was used. On 7 December 2026 the full backend suite of 117 test cases (92 test functions in 16 files) passed in 287 seconds.
+\paragraph{Test environment and latest run.} Ubuntu 24.04, Python 3.13, PostgreSQL 16 with pgvector, FastAPI served by uvicorn with one worker, on a cloud machine with no GPU. The final run on 7 December 2026 used the merged code of Modules 1--6 with the fixes made that day (migrations up to \texttt{0012\_loss\_charges}): 134 of 136 test cases passed. The two failures, the attendance wage export and the live event board, are faults in the tests rather than the system. Both tests take ``today'' from the machine's clock in UTC, while the system uses the company's own time zone (Pakistan, UTC+5), so between 19:00 and 24:00 UTC the two dates differ. The same tests passed in the run at 16:00 UTC that day. The fix, taking the date in the company's time zone, is planned.
 
 \section{Unit Testing}\label{sec:unittest}
 
-Unit tests check one function or one endpoint at a time. In PULSE, the pure functions (the inquiry reader, the pose judge, the anomaly features, the receipt rules) are tested directly. The endpoints are tested through the FastAPI test client, each with its own small set of data. Table~\ref{tab:unit} lists a representative set. The test function that carries out each case is named in the Test Steps column so that the result can be traced to the code.
+Unit tests check one function or one endpoint at a time. Pure functions such as the inquiry reader, the pose judge and the receipt rules are tested directly; endpoints are tested through the FastAPI test client, each with its own small set of data.
 
-\begin{testtable}{Unit Test Cases}{tab:unit}
-UT-01 & Sign-up, sign-in and profile return & \tn{test_signup_login_and_me}: sign up, approve, sign in, call \texttt{/auth/me} & New company and owner with a strong password & Tokens issued after approval; \texttt{/auth/me} returns the owner and company & Pass\\ \hline
-UT-02 & Reject wrong password and forged token & \tn{test_wrong_password_and_bad_token_are_rejected} & Wrong password; a string that is not a token; no token & 401 in every case & Pass\\ \hline
-UT-03 & Weak passwords refused & \tn{test_signup_rejects_weak_password}, \tn{test_weak_passwords_are_listed} & Common weak passwords; passwords built from the user's own name or email & 422 ``not strong enough''; strong password accepted & Pass\\ \hline
-UT-04 & Lock account after repeated failures & \tn{test_account_locks_after_repeated_wrong_passwords}: five wrong attempts, then the right one & Wrong password five times & First four return 401; the fifth and the next correct one return 423 (locked) & Pass\\ \hline
-UT-05 & Role checks on protected routes & \tn{test_roles_are_enforced} & Staff and driver tokens calling manager routes & 403 for every route outside the role & Pass\\ \hline
-UT-06 & Inquiry reader fills booking fields (FR22) & \tn{test_inquiry_reader_fills_booking_details} & Roman Urdu and English inquiries & Event type, date, guests, venue and phone extracted & Pass\\ \hline
-UT-07 & Phone number not read as guest count & \tn{test_phone_number_is_not_read_as_guests} & ``\ldots 350 mehman, Marquee Grand. 0321 4567890'' & Guests = 350; phone 03214567890, not read as guests & Pass\\ \hline
-UT-08 & Relative dates (FR22) & \tn{test_relative_phrases}, \tn{test_ignores_words_that_only_look_like_days} & ``agle jumma'', ``parson'', ``Mondal'' & Correct date in the company's time zone; look-alike words ignored & Pass\\ \hline
-UT-09 & Venue clash warning (FR25) & \tn{test_clash_warning_for_same_venue_and_time} & Two bookings, same hall, overlapping times & Second booking returns a clash warning & Pass\\ \hline
-UT-10 & Booking status rules (FR24) & \tn{test_status_rules_and_live_board} & Inquiry moved straight to completed; then confirmed, setup and done & Illegal jump refused with 409; legal moves accepted and shown on the live board & Pass\\ \hline
-UT-11 & Stock out and back with reconciliation (FR31--33) & \tn{test_scan_out_and_back_with_reconciliation} & 500 plates; 450 out, 430 back with 12 broken, 8 lost; over-quantity moves & Over-quantity moves refused with 409; reconciliation 450/430/12/8/0; stock 480 & Pass\\ \hline
-UT-12 & Equipment predictor beats rule of thumb (M2) & \tn{test_equipment_predictor_beats_rule_of_thumb} & Simulated test events & Model error lower than the rule-of-thumb error & Pass\\ \hline
-UT-13 & Face match and liveness rules (FR37--38) & \tn{test_liveness_and_matching_rules} & Embeddings near and far from the threshold; yaw series with and without a turn & Match only above 0.40 with a 0.05 margin; still face fails liveness & Pass\\ \hline
-UT-14 & Pose guide judges the four poses & \tn{test_head_pose_ignores_head_tilt}, \tn{test_front_pose_needs_a_straight_face}, \tn{test_turns_are_judged_against_the_persons_own_front_photo} & Front, chin up, left and right images & Each pose accepted or refused correctly; head tilt ignored & Pass\\ \hline
-UT-15 & Enrolment needs consent and no duplicates & \tn{test_enrolment_needs_consent_and_rejects_duplicates} & Staff without consent; same face for a second staff member; blank image & 409 without consent; 409 naming the person already enrolled; 422 when no face is found & Pass\\ \hline
-UT-16 & Concierge language and intent (FR44.2--44.3) & \tn{test_language_detection_and_concepts} & English, Urdu script and Roman Urdu questions & Correct language and concept tags & Pass\\ \hline
-UT-17 & Unknown question is handed over, not guessed (FR44.8) & \tn{test_unknown_question_is_handed_to_staff_not_guessed} & Question not covered by the knowledge base & No automatic reply; conversation marked ``waiting'' with the reason & Pass\\ \hline
-UT-18 & WhatsApp webhook signature and duplicates (FR44.1) & \tn{test_webhook_verification_signature_and_duplicates} & Wrong verify token; payload with wrong signature; same message ID twice & 403 for wrong token; 401 for bad signature; duplicate ignored & Pass\\ \hline
-UT-19 & Ledger is append-only (FR45) & \tn{test_void_keeps_the_entry_and_history_is_append_only} & Manager tries to void; owner voids; API database role tries to delete & 403 for the manager; entry kept as ``void'' with history created, edited, voided; delete refused by PostgreSQL & Pass\\ \hline
-UT-20 & Staff claims need a second approver & \tn{test_staff_claims_need_someone_else_to_approve} & Claim approved by its own creator & Refused with 403; another manager can approve & Pass\\ \hline
-UT-21 & Receipt rules and scan (FR45) & \tn{test_receipt_text_rules}, \tn{test_receipt_scan_fills_the_form} & OCR text lines; generated receipt photo & Total, date and supplier filled in the form & Pass\\ \hline
-UT-22 & Anomaly features ignore currency & \tn{test_anomaly_features_ignore_the_currency} & Same history with every amount multiplied by 280 & Identical feature values & Pass\\ \hline
-UT-23 & Vehicle and place validation (FR46) & \tn{test_vehicle_register_and_duplicate_plate}, \tn{test_places_validate_coordinates}, \tn{test_bad_positions_refused} & Duplicate plate; latitude 95; longitude 181 & 409 for the plate; 422 for the coordinates & Pass\\ \hline
-UT-24 & One vehicle, one active trip & \tn{test_cannot_start_two_trips_with_one_vehicle} & Two trips on one van & Second start refused with 409 & Pass\\ \hline
-UT-25 & Automatic arrival inside 150 m & \tn{test_auto_arrival_inside_geofence} & Positions about 1 km and 90 m from the stop & Only the nearer position marks the stop as arrived & Pass\\ \hline
-UT-26 & ETA model and route planner beat baselines (M6) & \tn{test_eta_model_beats_fixed_speed}, \tn{test_route_planner_beats_baseline} & Simulated trips and days & Lower error and fewer driving minutes than the baselines & Pass\\ \hline
+Table~\ref{tab:ut-platform} covers the platform base: sign-up and sign-in, password rules, account locking and role checks.
+
+\begin{testtable}{Unit Test Cases for the Platform Base}{tab:ut-platform}
+UT-01 & Verify sign-up and sign-in & 1.~Submit a workspace request.\newline 2.~Approve it.\newline 3.~Sign in and open the profile.\newline {\footnotesize Test: \tn{test_signup_login_and_me}} & New company and owner with a strong password & Tokens issued only after approval; profile shows the owner and company & Pass\\ \hline
+UT-02 & Reject wrong password and invalid token & 1.~Sign in with a wrong password.\newline 2.~Call the API with an invalid token and with none.\newline {\footnotesize Test: \tn{test_wrong_password_and_bad_token_are_rejected}} & Password ``wrong-pass''; token ``not-a-token'' & 401 in every case & Pass\\ \hline
+UT-03 & Refuse weak passwords & 1.~Sign up with weak passwords.\newline 2.~Sign up with a strong one.\newline {\footnotesize Test: \tn{test_signup_rejects_weak_password}} & Common passwords; passwords built from the user's own name or email & 422 ``not strong enough''; strong password accepted & Pass\\ \hline
+UT-04 & Lock account after repeated failures & 1.~Enter a wrong password five times.\newline 2.~Enter the right password.\newline {\footnotesize Test: \tn{test_account_locks_after_repeated_wrong_passwords}} & The same wrong password each time & First four 401; fifth and the next correct one 423 (locked) & Pass\\ \hline
+UT-05 & Enforce roles & 1.~Call manager routes with staff and driver tokens.\newline {\footnotesize Test: \tn{test_roles_are_enforced}} & Staff and driver accounts & 403 for every route outside the role & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:ut-m12} covers the inquiry reader, bookings and the inventory of Modules 1 and 2, including the loss charges and the predictor's adjustment added in December.
+
+\begin{testtable}{Unit Test Cases for Modules 1 and 2}{tab:ut-m12}
+UT-06 & Read booking details from a message (FR22) & 1.~Paste an inquiry into the reader.\newline 2.~Check the fields returned.\newline {\footnotesize Test: \tn{test_inquiry_reader_fills_booking_details}} & English and Roman Urdu inquiries & Event type, date, guests, venue and phone extracted & Pass\\ \hline
+UT-07 & Do not read a phone number as guests & 1.~Read a message that has both.\newline {\footnotesize Test: \tn{test_phone_number_is_not_read_as_guests}} & ``\ldots 350 mehman, Marquee Grand. 0321 4567890'' & Guests 350; phone 03214567890 & Pass\\ \hline
+UT-08 & Read relative dates & 1.~Read phrases such as ``agle jumma''.\newline 2.~Read look-alike words.\newline {\footnotesize Test: \tn{test_relative_phrases}} & ``agle jumma'', ``parson'', ``Mondal'' & Correct date in the company's time zone; look-alike words ignored & Pass\\ \hline
+UT-09 & Warn of a venue clash (FR25) & 1.~Save a booking.\newline 2.~Save another at the same hall and time.\newline {\footnotesize Test: \tn{test_clash_warning_for_same_venue_and_time}} & Two overlapping bookings & Clash warning on the second & Pass\\ \hline
+UT-10 & Enforce booking status rules (FR24) & 1.~Move an inquiry straight to completed.\newline 2.~Move it through the legal steps.\newline {\footnotesize Test: \tn{test_status_rules_and_live_board}} & One booking dated today & Illegal jump refused with 409; legal moves accepted & Pass at 16:00 UTC; Fail after 19:00 UTC (test date)\\ \hline
+UT-11 & Send out and return stock (FR31--33) & 1.~Send 450 plates out.\newline 2.~Return 430 with 12 broken; record 8 lost.\newline 3.~Try to over-send and over-return.\newline {\footnotesize Test: \tn{test_scan_out_and_back_with_reconciliation}} & 500 plates & Over-quantity refused with 409; reconciliation 450/430/12/8/0; stock 480 & Pass\\ \hline
+UT-12 & Charge the client for broken and lost pieces (FR33) & 1.~Return plates with 4 broken and 6 lost.\newline 2.~Charge without a price, then set a price of 450 and charge.\newline 3.~Charge again.\newline {\footnotesize Test: \tn{test_charge_client_for_broken_and_lost_pieces}} & Item with no price, then 450 per piece & Refused with 409 while unpriced; charge 4,500 with a note; second charge does not double it & Pass\\ \hline
+UT-13 & Predictor beats the rule of thumb (FR35) & 1.~Predict equipment for test events.\newline 2.~Compare with the rule of thumb.\newline {\footnotesize Test: \tn{test_equipment_predictor_beats_rule_of_thumb}} & Simulated events & Lower error than the rule & Pass\\ \hline
+UT-14 & Predictor adjusts to what the company sends (FR35) & 1.~Record send-outs 30\% above the model for three past events.\newline 2.~Predict again.\newline {\footnotesize Test: \tn{test_predictor_learns_from_past_send_outs}} & Three past events & Factor between 1.25 and 1.35; prediction rises; model-only value kept & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:ut-m3} covers face registration, the pose guide and matching in Module 3.
+
+\begin{testtable}{Unit Test Cases for Module 3}{tab:ut-m3}
+UT-15 & Apply the match and liveness rules (FR38--39) & 1.~Match embeddings near and far from the threshold.\newline 2.~Judge yaw series with and without a head turn.\newline {\footnotesize Test: \tn{test_liveness_and_matching_rules}} & Synthetic embeddings and yaw series & Match only at 0.40 or above with a 0.05 margin; still face fails liveness & Pass\\ \hline
+UT-16 & Judge the four poses (FR37) & 1.~Show front, chin-up, left and right images.\newline 2.~Tilt the head without turning.\newline {\footnotesize Test: \tn{test_turns_are_judged_against_the_persons_own_front_photo}} & Pose images & Each pose judged correctly; tilt ignored & Pass\\ \hline
+UT-17 & Need consent and refuse duplicates (FR37) & 1.~Register a face without consent.\newline 2.~Register the same face for a second person.\newline 3.~Send a blank image.\newline {\footnotesize Test: \tn{test_enrolment_needs_consent_and_rejects_duplicates}} & Fixture photos & 409 without consent; 409 naming the enrolled person; 422 when no face is found & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:ut-m4} covers language and intent detection and the safety rules of the concierge in Module 4.
+
+\begin{testtable}{Unit Test Cases for Module 4}{tab:ut-m4}
+UT-18 & Detect language and intent (FR44.4--44.5) & 1.~Send questions in three scripts.\newline {\footnotesize Test: \tn{test_language_detection_and_concepts}} & English, Urdu script and Roman Urdu & Correct language and concepts & Pass\\ \hline
+UT-19 & Treat a bare salaam as a greeting (FR44.5) & 1.~Send greetings in several spellings.\newline 2.~Send ``kya hal ha''.\newline {\footnotesize Test: \tn{test_salaam_alone_is_always_a_greeting}} & ``aoa'', ``salam'', Urdu script & Intent greeting; reply starts with the salaam; no passage searched & Pass\\ \hline
+UT-20 & Hand over an unknown question (FR44.10) & 1.~Ask a question the knowledge base does not cover.\newline {\footnotesize Test: \tn{test_unknown_question_is_handed_to_staff_not_guessed}} & Uncovered question & No automatic answer; conversation waits for staff with the reason & Pass\\ \hline
+UT-21 & Check the webhook (FR44.2) & 1.~Verify with a wrong token.\newline 2.~Post with a wrong signature.\newline 3.~Post the same message twice.\newline {\footnotesize Test: \tn{test_webhook_verification_signature_and_duplicates}} & Signed WhatsApp payloads & 403; 401; duplicate ignored & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:ut-m5} covers the ledger rules and the receipt reader of Module 5, including bank transfer slips.
+
+\begin{testtable}{Unit Test Cases for Module 5}{tab:ut-m5}
+UT-22 & Keep the ledger append-only (FR45.6--45.7) & 1.~Manager tries to void.\newline 2.~Owner voids with a reason.\newline 3.~API role tries to delete.\newline {\footnotesize Test: \tn{test_void_keeps_the_entry_and_history_is_append_only}} & One bill of 9,000 & 403 for the manager; entry kept as void with full history; delete refused by PostgreSQL & Pass\\ \hline
+UT-23 & Need a second approver for claims (FR45.9) & 1.~Accounts user approves their own claim.\newline 2.~Approves a driver's claim.\newline {\footnotesize Test: \tn{test_staff_claims_need_someone_else_to_approve}} & Fuel claim of 4,500 & 403 for own claim; driver's claim posted & Pass\\ \hline
+UT-24 & Read the amount from a transfer slip (FR45.11) & 1.~Read a Raast slip with a reference number.\newline 2.~Check masked accounts and dates.\newline {\footnotesize Test: \tn{test_transfer_slip_amount_is_not_the_reference_number}} & Slip for PKR 500, reference 497618 & Amount 500, date 27 Nov 2026, payee named; reference not read as money & Pass\\ \hline
+UT-25 & Set money in or out from the sender (FR45.11) & 1.~Give slips sent by the company, its staff, its account and others.\newline {\footnotesize Test: \tn{test_transfer_direction_follows_who_sent_it}} & Company ``Royal Caterers'' & Out when the company sent it; in otherwise; unchanged for shop bills & Pass\\ \hline
+UT-26 & Store bank name and charges (FR45.25) & 1.~Save a transfer with bank and fee.\newline 2.~Save a negative fee.\newline {\footnotesize Test: \tn{test_bank_transfer_keeps_bank_name_and_charges}} & Meezan Bank, fee 25 & Saved; 422 for $-5$ & Pass\\ \hline
+UT-27 & Score anomalies the same in any currency (FR45.18) & 1.~Score a history, then the same history times 280.\newline {\footnotesize Test: \tn{test_anomaly_features_ignore_the_currency}} & Simulated entries & Identical features & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:ut-m6} covers vehicles, trips, arrival and the route planner of Module 6.
+
+\begin{testtable}{Unit Test Cases for Module 6}{tab:ut-m6}
+UT-28 & Validate vehicles and places (FR46.1--46.2) & 1.~Add a duplicate plate.\newline 2.~Add a place at latitude 95.\newline {\footnotesize Test: \tn{test_places_validate_coordinates}} & Plate LEA-1234 & 409; 422 & Pass\\ \hline
+UT-29 & One vehicle, one active trip & 1.~Start two trips on one van.\newline {\footnotesize Test: \tn{test_cannot_start_two_trips_with_one_vehicle}} & Two trips & Second refused with 409 & Pass\\ \hline
+UT-30 & Arrive automatically within 150 m (FR46.7) & 1.~Send a position 1 km away, then 90 m away.\newline {\footnotesize Test: \tn{test_auto_arrival_inside_geofence}} & Two positions & Only the nearer marks the stop arrived & Pass\\ \hline
+UT-31 & Explain unfitted stops (FR46.16) & 1.~Plan a stop heavier than any vehicle and one whose window has closed.\newline {\footnotesize Test: \tn{test_planner_explains_why_a_stop_was_not_fitted}} & 10,000 kg load; past window & Reasons ``capacity'' and ``too early'' & Pass\\ \hline
+UT-32 & Fall back to a second tile provider (FR46.12) & 1.~Fail the first provider.\newline 2.~Ask for the same tile again.\newline {\footnotesize Test: \tn{test_map_tiles_fall_back_to_the_next_provider_and_check_tile_numbers}} & Fake providers & Tile from the second provider, then from the cache & Pass\\ \hline
+UT-33 & Models beat their baselines (M6) & 1.~Run the ETA model and planner on simulated data.\newline {\footnotesize Test: \tn{test_route_planner_beats_baseline}} & Simulated trips and days & Lower error and fewer driving minutes & Pass\\ \hline
 \end{testtable}
 
 \section{Integration Testing}\label{sec:integrationtest}
 
-Integration tests check that modules work together through the database and the API, and that one company's data never leaks into another's while they do. The cases in Table~\ref{tab:integration} each cross at least one module boundary. They run in the same suite as the unit tests, so every commit checks them.
+Integration tests check that modules work together through the database and the API. Table~\ref{tab:it-flow} covers data passing from one module to another.
 
-\begin{testtable}{Integration Test Cases}{tab:integration}
-IT-01 & Concierge creates a booking (M4 $\rightarrow$ M1) & \tn{test_event_details_are_collected_then_turned_into_a_booking}: client sends event details over several messages; staff confirm & Roman Urdu wedding inquiry with 400 guests at Grand Marquee & Booking created with status ``inquiry'', 400 guests and the client's name; history shows ``from\_concierge''; second attempt refused with 409 & Pass\\ \hline
-IT-02 & Payments update the booking client's balance (M5 $\rightarrow$ M1) & \tn{test_entries_need_a_party_and_payments_link_to_the_booking_client}, \tn{test_balances_statement_and_reminder} & Advance payment against a booking & Payment linked to the booking's client; statement and balance updated & Pass\\ \hline
-IT-03 & Wages are tied to staff records (M5 $\rightarrow$ M3) & Same test as IT-02: wage entry with and without a staff member & Wage of 2,500 & Refused without a staff member; accepted with one, showing the staff name & Pass\\ \hline
-IT-04 & Face check-in feeds the wage sheet (M3) & \tn{test_face_check_in_out_sheet_and_wage_export}: enrol, check in, check out, export & Fixture face photos & Sheet shows Person B checked out and Person A absent; CSV export lists days worked and pay & Pass\\ \hline
-IT-05 & Starting a trip marks the event dispatched (M6 $\rightarrow$ M1) & \tn{test_trip_lifecycle_and_driver_screen} & Trip linked to a booking & Booking progress becomes ``dispatched'' on the live board & Pass\\ \hline
-IT-06 & Route plan becomes trips (M6) & \tn{test_plan_then_approve_creates_trips} & One day's bookings and two vans & Approved plan creates trips with ordered stops and times & Pass\\ \hline
-IT-07 & Live positions reach the manager's map & \tn{test_live_websocket_receives_positions}, \tn{test_driver_websocket_stream} & Driver sends positions over \texttt{/ws/driver} & Managers on \texttt{/ws/live} receive each position & Pass\\ \hline
-IT-08 & Company isolation across all modules & \tn{test_companies_cannot_see_each_others_data} and the isolation test in each module file & Two companies with the same names and items & Each company sees only its own rows; IDs of the other company return 404 & Pass\\ \hline
-IT-09 & Platform approval controls company access & \tn{test_pending_company_cannot_sign_in_until_approved}, \tn{test_suspending_locks_out_existing_sessions} & Pending, approved and suspended companies & Only approved companies sign in; suspension ends live sessions & Pass\\ \hline
-IT-10 & Company tokens and platform tokens kept apart & \tn{test_company_tokens_are_refused_by_the_platform_console}, \tn{test_platform_tokens_are_refused_by_company_routes} & Each token type on the other's routes & 401 in both directions & Pass\\ \hline
+\begin{testtable}{Integration Test Cases for Data Flow Between Modules}{tab:it-flow}
+IT-01 & Concierge creates a booking (M4 to M1) & 1.~Client sends event details over several messages.\newline 2.~Staff create the booking.\newline 3.~Create it again.\newline {\footnotesize Test: \tn{test_event_details_are_collected_then_turned_into_a_booking}} & Roman Urdu wedding inquiry, 400 guests & Booking in ``inquiry'' with client and guests; history shows the concierge; second attempt 409 & Pass\\ \hline
+IT-02 & Payments update the client balance (M5 to M1) & 1.~Record an advance against a booking.\newline 2.~Open balances and the statement.\newline {\footnotesize Test: \tn{test_balances_statement_and_reminder}} & Booking with a quote & Payment linked to the client; balance and reminder updated & Pass\\ \hline
+IT-03 & Loss charge reaches the bill (M2 to M5) & 1.~Charge broken and lost pieces.\newline 2.~Open client balances.\newline {\footnotesize Test: \tn{test_charge_client_for_broken_and_lost_pieces}} & Charge of 4,500 & Charge shown as owed on top of the quote & Pass\\ \hline
+IT-04 & Face check-in feeds wages (M3 to M5) & 1.~Register, check in, check out.\newline 2.~Export days and wages.\newline {\footnotesize Test: \tn{test_face_check_in_out_sheet_and_wage_export}} & Fixture faces & Sheet and CSV list days present and pay & Pass at 16:00 UTC; Fail after 19:00 UTC (test date)\\ \hline
+IT-05 & Starting a trip marks the event dispatched (M6 to M1) & 1.~Start a trip linked to a booking.\newline {\footnotesize Test: \tn{test_trip_lifecycle_and_driver_screen}} & One trip & Booking shows ``dispatched'' on the live board & Pass\\ \hline
+IT-06 & Live positions reach the map & 1.~Driver streams positions.\newline 2.~Manager listens on the live socket.\newline {\footnotesize Test: \tn{test_live_websocket_receives_positions}} & WebSocket clients & Each position received & Pass\\ \hline
+\end{testtable}
+
+Table~\ref{tab:it-access} covers isolation between companies and between company and platform accounts.
+
+\begin{testtable}{Integration Test Cases for Isolation and Access}{tab:it-access}
+IT-07 & Companies cannot see each other's data & 1.~Create two companies with the same names.\newline 2.~Read and change the other's rows by ID.\newline {\footnotesize Test: \tn{test_companies_cannot_see_each_others_data}} and the isolation test in every module & Two companies & Only own rows listed; other IDs return 404 & Pass\\ \hline
+IT-08 & Approval controls access & 1.~Sign in while pending.\newline 2.~Approve, then suspend.\newline {\footnotesize Test: \tn{test_suspending_locks_out_existing_sessions}} & One company & Only an active company signs in; suspension ends sessions & Pass\\ \hline
+IT-09 & Keep company and platform tokens apart & 1.~Use each token type on the other's routes.\newline {\footnotesize Test: \tn{test_platform_tokens_are_refused_by_company_routes}} & Both token types & 401 both ways & Pass\\ \hline
 \end{testtable}
 
 \section{System Testing}\label{sec:systemtest}
 
-System tests check the platform as a whole against the non-functional requirements of Section~\ref{sec:nfr}. Response times were measured on 7 December 2026 against the running API with the demonstration data loaded, using a script that sends real HTTP requests and records the time of each. Each list route was called 30 times; the medians and 95th percentiles are in Table~\ref{tab:perf}.
+System tests check the whole platform against the non-functional requirements of Section~\ref{sec:nfr}. Response times were measured on 7 December 2026 against the running API with the demonstration data, by a script that sends real HTTP requests; each list route was called 30 times.
 
-\begin{table}[htbp]
-\centering
-\small
-\begin{tabular}{|l|r|r|r|}
-\hline
-\textbf{Request} & \textbf{Calls} & \textbf{Median (ms)} & \textbf{95th pct (ms)}\\ \hline
-Sign-in (with password hashing) & 10 & 47 & 50\\ \hline
-Booking list & 30 & 12 & 17\\ \hline
-Live event board & 30 & 10 & 12\\ \hline
-Inventory items & 30 & 9 & 12\\ \hline
-Attendance sheet & 30 & 11 & 15\\ \hline
-Ledger entries & 30 & 22 & 26\\ \hline
-Fleet live snapshot & 30 & 29 & 33\\ \hline
-Inquiry reader (M1) & 20 & 10 & 16\\ \hline
-Concierge reply, no hosted LLM (M4) & 20 & 35 & 43\\ \hline
-10 requests at once & 10 & 138 & 152\\ \hline
-30 requests at once & 30 & 282 & 389\\ \hline
-100 requests at once & 100 & 30,317 & 30,794\\ \hline
-\end{tabular}
-\caption{Measured Response Times}\label{tab:perf}
-\end{table}
+Table~\ref{tab:st-security} covers security and privacy.
 
-The last row is a real failure. With 100 requests at the same moment, 35 of them returned an error and the rest waited about 30 seconds. The cause is a known pattern: FastAPI runs ordinary route functions on a pool of 40 threads, but SQLAlchemy's default connection pool holds only 15 connections. Once all threads are waiting for a connection, the threads that should hand connections back cannot run, and requests sit until the 30-second pool timeout. Up to 30 requests at once the API stays well inside the 1-second target. The fix, a larger connection pool matched to the thread count and then async database sessions, is planned for Increment 4, and ST-06 will be run again after it.
+\begin{testtable}{System Test Cases for Security and Privacy}{tab:st-security}
+ST-01 & Separate data in the database & 1.~Connect as the API's role.\newline 2.~Set each company in turn and count other companies' rows in every tenant table.\newline 3.~Query with no company set. & 86 companies, 23 tables & 0 foreign rows in 1,978 checks; 0 rows with no company & Pass\\ \hline
+ST-02 & API role cannot change company status & 1.~Update a company's status by SQL as the API role.\newline {\footnotesize Test: \tn{test_app_role_cannot_write_company_status}} & One company & Refused by PostgreSQL & Pass\\ \hline
+ST-03 & Never return secrets & 1.~Save WhatsApp secrets.\newline 2.~Read the settings.\newline {\footnotesize Test: \tn{test_settings_never_return_secrets}} & Token and app secret & Only whether each is set & Pass\\ \hline
+ST-04 & Delete face data on withdrawal & 1.~Switch consent off.\newline {\footnotesize Test: \tn{test_withdrawing_consent_deletes_face_data}} & Enrolled staff & Face data removed; shown as not enrolled & Pass\\ \hline
+ST-05 & Collect location only during trips & 1.~Send a position with no trip running.\newline {\footnotesize Test: \tn{test_driver_position_needs_trip_in_progress}} & Driver account & 409; accepted once the trip starts & Pass\\ \hline
+\end{testtable}
 
-\begin{testtable}{System Test Cases}{tab:system}
-ST-01 & Ordinary requests under 1 s (NFR performance) & Call each list and dashboard route 30 times & Demo company data & 95th percentile under 1,000 ms & Pass (max p95 33 ms)\\ \hline
-ST-02 & Sign-in under 1 s & Sign in 10 times & Demo owner account & Under 1,000 ms & Pass (p95 50 ms)\\ \hline
-ST-03 & Inquiry reader under 3 s & Call the reader 20 times & Roman Urdu inquiry & Under 3,000 ms & Pass (p95 16 ms)\\ \hline
-ST-04 & Concierge reply under 1 s without LLM & Send 20 client messages & Rate question in Roman Urdu & Under 1,000 ms & Pass (p95 43 ms)\\ \hline
-ST-05 & Face check-in under 2 s & Time detection and embedding for a burst of 6 frames & 512$\times$512 fixture photo, CPU only & Under 2,000 ms & Pass (median 172 ms, max 206 ms, network not included)\\ \hline
-ST-06 & 100 users at once & Send 100 booking-list requests together & Demo company & All answered under 1 s & Fail (35 errors; see text)\\ \hline
-ST-07 & Receipt read under 5 s & Read 100 generated receipt photos & Generated photos & Under 5 s each & Pass (about 0.4 s)\\ \hline
-ST-08 & Route plan under 5 s & Plan one day for up to 4 vans and 20 stops & Simulated day & Under 5 s & Pass (solver limit 3 s)\\ \hline
-ST-09 & Map update within 2 s & Time from driver phone sending a position to the manager's map showing it & Phone on 4G driving a test route & Under 2 s & Planned\\ \hline
-ST-10 & App ready within 3 s on 4G & Load the built web app on a phone over 4G with an empty cache & Production build & Usable within 3 s & Planned\\ \hline
-ST-11 & Data separation enforced by the database & Connect as the API's database role, set each company in turn, and count rows of other companies in every tenant table; then query with no company set & 86 companies in the test database, 23 tenant tables & Zero foreign rows in all 1,978 checks; zero rows with no company set & Pass\\ \hline
-ST-12 & API role cannot change company status & \tn{test_app_role_cannot_write_company_status} & Direct SQL update as the API role & Refused by PostgreSQL & Pass\\ \hline
-ST-13 & Secrets never returned & \tn{test_settings_never_return_secrets} & WhatsApp token and app secret saved & API returns only whether each is set & Pass\\ \hline
-ST-14 & Face data deleted on withdrawal of consent & \tn{test_withdrawing_consent_deletes_face_data} & Enrolled staff member; consent switched off & Stored face data removed and the staff member shown as not enrolled & Pass\\ \hline
-ST-15 & Driver location only during trips & \tn{test_driver_position_needs_trip_in_progress} & Position sent with no trip in progress & Refused with 409; accepted once the trip starts & Pass\\ \hline
-ST-16 & AI accuracy on held-out data & Run each evaluation script & Data sets in Table~\ref{tab:airesults} & Each model beats its baseline & Pass (Table~\ref{tab:airesults})\\ \hline
-ST-17 & Usability with venue staff & Five staff complete check-in, scan-out and a booking without help & Real users at a partner firm & Each task done without help within 2 minutes & Planned\\ \hline
-ST-18 & Face false acceptance rate & Protocol in Section~\ref{sec:far} & Staff of a partner firm & FAR below 1\% at 95\% confidence & Planned\\ \hline
+Table~\ref{tab:st-performance} covers response times and load.
+
+\begin{testtable}{System Test Cases for Performance}{tab:st-performance}
+ST-06 & Ordinary requests under 1 s & 1.~Call 12 list and dashboard routes 30 times each. & Demo company & 95th percentile under 1,000 ms & Pass (largest 33 ms)\\ \hline
+ST-07 & Sign-in under 1 s & 1.~Sign in 10 times. & Demo owner & Under 1,000 ms & Pass (50 ms)\\ \hline
+ST-08 & Inquiry reader under 3 s & 1.~Read a message 20 times. & Roman Urdu inquiry & Under 3,000 ms & Pass (16 ms)\\ \hline
+ST-09 & Concierge reply under 1 s without an LLM & 1.~Send 20 client messages. & Rate question & Under 1,000 ms & Pass (43 ms)\\ \hline
+ST-10 & Face check-in under 2 s & 1.~Time detection and embedding for 6 frames. & 512$\times$512 photo, CPU & Under 2,000 ms & Pass (206 ms, network excluded)\\ \hline
+ST-11 & Receipt read under 5 s & 1.~Read 100 generated receipts. & Generated photos & Under 5 s each & Pass (about 0.4 s)\\ \hline
+ST-12 & Route plan under 5 s & 1.~Plan a day for 4 vans and 20 stops. & Simulated day & Under 5 s & Pass (3 s solver limit)\\ \hline
+ST-13 & 100 users at once & 1.~Send 10, 30 and then 100 booking-list requests together. & Demo company & All under 1 s & Fail at 100 (see text); 10 and 30 at once: 95th percentile 152 and 389 ms\\ \hline
+ST-14 & Map update within 2 s & 1.~Drive a test route with a phone on 4G.\newline 2.~Time each position to the map. & Real phone & Under 2 s & Planned\\ \hline
+ST-15 & App ready within 3 s on 4G & 1.~Load the built app on a phone with an empty cache. & Production build & Under 3 s & Planned\\ \hline
+\end{testtable}
+
+ST-13 is a real failure. With 100 requests at once, 35 returned an error and the rest waited about 30 seconds. FastAPI runs ordinary route functions on a pool of 40 threads, but the database connection pool holds only 15 connections. Once every thread is waiting for a connection, the threads that would hand connections back cannot run, and requests sit until the 30-second pool timeout. The fix, a larger connection pool and then asynchronous database sessions, is planned for Increment 4.
+
+Table~\ref{tab:st-accuracy} covers the accuracy of the AI components and usability.
+
+\begin{testtable}{System Test Cases for Accuracy and Usability}{tab:st-accuracy}
+ST-16 & AI models beat their baselines & 1.~Run each evaluation script on held-out data. & Data in Table~\ref{tab:airesults} & Each model better than its baseline & Pass\\ \hline
+ST-17 & Face false acceptance below 1\% & 1.~Follow the protocol in Section~\ref{sec:far}. & Staff of a partner firm & FAR below 1\% at 95\% confidence & Planned\\ \hline
+ST-18 & Usable without training & 1.~Five venue staff do a check-in, a scan-out and a booking unaided. & Real users & Each task within 2 minutes & Planned\\ \hline
 \end{testtable}
 
 \section{Face Verification Accuracy}\label{sec:far}
 
-Face check-in decides who gets paid for a shift, so the rate at which it accepts the wrong person matters more than any other number in Module~3. We have not yet measured it on real staff, and we do not report a figure here. Public face sets such as LFW could not be downloaded in our build environment, and a figure from celebrity photographs would in any case say little about staff photographed by a phone at a venue entrance. This section sets out how the measurement will be made, so that the result can be added once the photographs are collected with consent.
+Face check-in decides who is paid for a shift, so accepting the wrong person is the error that matters most in Module~3. It has not yet been measured on real staff, and no figure is reported here. Public face sets could not be downloaded in our build environment, and celebrity photographs would say little about staff photographed by a phone at a venue entrance. This section sets out the measurement so the result can be added once photos are collected with consent.
 
-\paragraph{What is measured.} PULSE does not compare a face with one claimed identity. It compares the face with everyone enrolled in the company and accepts the best match only if its cosine similarity is at least 0.40 and it beats the second-best person by at least 0.05. The error that matters is therefore an identification error, and the protocol follows the terms of ISO/IEC 19795-1 \cite{iso19795}:
-\begin{itemize}
-  \item \textbf{False rejection rate (FRR):} the share of genuine attempts, where the person is enrolled, that are not matched to that person.
-  \item \textbf{False acceptance rate (FAR):} the share of impostor attempts, where the person is \emph{not} enrolled, that are matched to someone. Each impostor attempt is made by removing the person's own photos from the gallery and checking their probe photos against everyone else, using the same \texttt{identify()} function that the check-in endpoint uses.
-  \item \textbf{1:1 false match rate:} for reference, the share of pairs of photos of different people whose similarity is above 0.40.
-\end{itemize}
+PULSE compares a face with everyone enrolled in the company and accepts the best match only if its cosine similarity is at least 0.40 and it beats the second-best person by at least 0.05. Following ISO/IEC 19795-1 \cite{iso19795}, the false rejection rate (FRR) is the share of genuine attempts not matched to the right person, and the false acceptance rate (FAR) is the share of impostor attempts matched to anyone. An impostor attempt removes the person's own photos from the gallery and checks their probe photos against everyone else, with the same \texttt{identify()} function the check-in uses.
 
-\paragraph{Sample size.} If no false acceptances are seen in $n$ impostor attempts, the 95\% upper confidence bound on the FAR is close to $3/n$, the ``rule of three'' \cite{hanley1983}. To claim a FAR below 1\% we therefore need at least 300 impostor attempts with no false acceptance. With 30 staff, each enrolled with four poses and giving 10 probe photos at a real entrance, each person's probes are tried against the other 29, giving 300 impostor attempts and 300 genuine ones. If any false acceptance is seen, the exact binomial bound will be reported instead.
+If no false acceptance is seen in $n$ impostor attempts, the 95\% upper bound on the FAR is about $3/n$ \cite{hanley1983}, so at least 300 attempts are needed to claim a FAR below 1\%. With 30 staff, each enrolled with four poses and giving 10 probe photos at a real entrance on another day, each person's probes are tried against the other 29, giving 300 impostor and 300 genuine attempts. The photos are stored as one folder per person, \texttt{python -m scripts.measure\_far photos --enrol 4} prints FRR, FAR and the bound, and the photos are deleted afterwards. If any false acceptance is seen, the exact binomial bound will be reported instead.
 
-\paragraph{Procedure.}
-\begin{enumerate}
-  \item Collect, with written consent, four enrolment photos per person (front, chin up, left, right) and ten check-in photos taken on a different day, at the venue, with the phone that will be used.
-  \item Store them as one folder per person, with the enrolment photos named first.
-  \item Run \texttt{python -m scripts.measure\_far photos --enrol 4} from the backend folder. The script uses the production detector, quality checks, embedder and matching rules, and prints FRR, FAR, the 1:1 false match rate and the rule-of-three bound.
-  \item Report the results, with the number of people and attempts, in the FYP-II report. Delete the photos afterwards, as the privacy requirements demand.
-\end{enumerate}
-
-Liveness is measured separately. The head-turn check already rejects a still photo held to the camera (UT-13 and \tn{test_photo_held_up_to_camera_fails_liveness}), but a replayed video of the person turning their head would pass it. This limit is recorded in Chapter~\ref{ch:conclusion}.
+The head-turn liveness check already rejects a still photo held to the camera, but a replayed video of the person turning their head would pass it. This limit is recorded in Chapter~\ref{ch:conclusion}.

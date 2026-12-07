@@ -114,15 +114,20 @@ def esc(s):
 
 def items(xs):
     if not xs:
-        return "None.\n"
-    return "\\begin{enumerate}\n" + "".join(f"  \\item {esc(x)}\n" for x in xs) + "\\end{enumerate}\n"
+        return " None.\n\n"
+    if len(xs) == 1:
+        return f" {esc(xs[0])}\n\n"
+    return "\n\\begin{enumerate}[nosep]\n" + "".join(f"  \\item {esc(x)}\n" for x in xs) + "\\end{enumerate}\n"
 
+SHORT = {"UC04", "UC06", "UC13", "UC16", "UC19"}  # simple tasks, named in the diagrams only
 out = []
 for uid, title, actors, kind, frs, brief, basic, alt, pre, post, exc in UC:
+    if uid in SHORT:
+        continue
     out.append(f"\\subsection{{{uid}: {esc(title)}}}\\label{{uc:{uid.lower()}}}\n")
-    out.append(f"\\textbf{{Actors:}} {esc(actors)}.\\\\\n\\textbf{{Type:}} {kind}.\\\\\n\\textbf{{Requirements:}} {frs}.\\\\\n")
-    out.append(f"\\textbf{{Brief Description:}} {esc(brief)}\n\n\\textbf{{Basic Flow:}}\n{items(basic)}")
-    out.append(f"\\textbf{{Alternative Flow:}}\n{items(alt)}\\textbf{{Pre-condition:}}\n{items(pre)}")
-    out.append(f"\\textbf{{Post-condition:}}\n{items(post)}\\textbf{{Exceptional Scenarios:}}\n{items(exc)}\n")
+    out.append(f"\\textbf{{Actors:}} {esc(actors)}. \\textbf{{Type:}} {kind}. \\textbf{{Requirements:}} {frs}.\\\\\n")
+    out.append(f"\\textbf{{Brief Description:}} {esc(brief)}\n\n\\textbf{{Basic Flow:}}{items(basic)}")
+    out.append(f"\\textbf{{Alternative Flow:}}{items(alt)}\\textbf{{Pre-condition:}}{items(pre)}")
+    out.append(f"\\textbf{{Post-condition:}}{items(post)}\\textbf{{Exceptional Scenarios:}}{items(exc)}\n")
 Path(__file__).resolve().parents[1].joinpath("chapters/ch4-ucdesc.tex").write_text("".join(out))
-print(len(UC), "use cases")
+print(len(UC) - len(SHORT), "use cases described")

@@ -45,7 +45,7 @@
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newenvironment{testtable}[2]{%
   \small
-  \begin{longtable}{|P{1.15cm}|P{2.5cm}|P{3.4cm}|P{2.5cm}|P{3.2cm}|P{1.2cm}|}
+  \begin{longtable}{|P{1.1cm}|P{2.3cm}|P{4.4cm}|P{2.2cm}|P{2.9cm}|P{1.1cm}|}
   \caption{#1}\label{#2}\\
   \hline \textbf{Test Case} & \textbf{Test Objective} & \textbf{Test Steps} & \textbf{Test Data} & \textbf{Expected Results} & \textbf{Pass/ Fail}\\ \hline
   \endfirsthead
@@ -60,11 +60,32 @@
 % Data dictionary tables: Field | Description | Type | Default | Not Null
 \newenvironment{datatable}[2]{%
   \small
-  \begin{longtable}{|P{3.2cm}|P{5.6cm}|P{2.6cm}|P{2.2cm}|P{1.0cm}|}
+  \begin{longtable}{|P{3.1cm}|P{4.6cm}|P{1.8cm}|P{1.2cm}|P{2.5cm}|P{1.0cm}|}
   \caption{#1}\label{#2}\\
-  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Default} & \textbf{Not Null}\\ \hline
+  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Length} & \textbf{Default} & \textbf{Not Null}\\ \hline
   \endfirsthead
-  \hline \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Default} & \textbf{Not Null}\\ \hline
+  \multicolumn{6}{l}{\textit{Table \thetable{} -- continued from previous page}}\\ \hline
+  \textbf{Field Name} & \textbf{Description} & \textbf{Type} & \textbf{Length} & \textbf{Default} & \textbf{Not Null}\\ \hline
+  \endhead
+  \hline
+  \endlastfoot}{\end{longtable}\normalsize}
+\newenvironment{keytable}[2]{%
+  \small
+  \begin{longtable}{|P{4.2cm}|P{5.6cm}|P{4.2cm}|}
+  \caption{#1}\label{#2}\\
+  \hline \textbf{Table Name} & \textbf{Field Name} & \textbf{Key Type}\\ \hline
+  \endfirsthead
+  \hline \textbf{Table Name} & \textbf{Field Name} & \textbf{Key Type}\\ \hline
+  \endhead
+  \hline
+  \endlastfoot}{\end{longtable}\normalsize}
+\newenvironment{othertable}[2]{%
+  \small
+  \begin{longtable}{|P{4.2cm}|P{8.2cm}|P{1.6cm}|}
+  \caption{#1}\label{#2}\\
+  \hline \textbf{Table Name} & \textbf{Purpose} & \textbf{Columns}\\ \hline
+  \endfirsthead
+  \hline \textbf{Table Name} & \textbf{Purpose} & \textbf{Columns}\\ \hline
   \endhead
   \hline
   \endlastfoot}{\end{longtable}\normalsize}
@@ -103,3 +124,8 @@
 \providecommand{\standalonesds}{0}
 \newcommand{\srsref}{\ifnum\standalonesds=1 Chapter~3 of the FYP-I final report\else Chapter~\ref{ch:srs}\fi}
 \newcommand{\testref}{\ifnum\standalonesds=1 Chapter~6 of the FYP-I final report\else Chapter~\ref{ch:testplan}\fi}
+
+% Tables are single-spaced, as in the department sample.
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\singlespacing}
+\AtBeginEnvironment{tabular}{\singlespacing}

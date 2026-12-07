@@ -1,8 +1,9 @@
-"""Writes chapters/ch5-tables.tex from a dump of information_schema.columns.
+"""Writes chapters/ch5-tables.tex in the department format (field table plus keys table).
 
-Usage: python3 -I tools/datadict.py /tmp/cols.txt
-The dump has one line per column: table|column|type|length|default|nullable,
-made with psql -At -F'|' on a database migrated to the latest heads.
+Usage: python3 -I tools/datadict.py tools/columns.txt tools/keys.txt
+columns.txt: table|column|data_type|char_len|num_precision|num_scale|default|nullable|format_type
+keys.txt:    table|PRIMARY KEY/UNIQUE/FOREIGN KEY|columns|referenced table
+Both were read from a database migrated to the latest heads (0012_loss_charges).
 """
 import sys
 from collections import OrderedDict
@@ -68,9 +69,43 @@ GROUPS = [("Platform base", ["companies", "platform_admins", "users"]),
           ("Module 4", ["concierge_settings", "kb_entries", "kb_passages", "conversations", "conversation_messages"]),
           ("Module 5", ["finance_settings", "ledger_entries", "ledger_history", "ledger_receipts"]),
           ("Module 6", ["fleet_vehicles", "fleet_places", "fleet_trips", "fleet_stops", "fleet_positions"])]
+D.update({"bank_name": "Bank or wallet used by the company's side", "bank_charges": "Fee charged by the bank on a transfer",
+ "replacement_cost": "Price of one piece, used for loss charges", "loss_charge": "Charge to the client for broken or lost items",
+ "loss_charge_note": "What the loss charge covers"})
 TYPE = {"uuid": "UUID", "text": "Text", "timestamp with time zone": "Timestamp", "boolean": "Boolean", "integer": "Integer",
         "numeric": "Numeric", "date": "Date", "time without time zone": "Time", "double precision": "Float", "bytea": "Binary",
-        "jsonb": "JSON", "USER-DEFINED": "Vector", "real": "Float"}
+        "jsonb": "JSON", "USER-DEFINED": "Vector", "real": "Float", "character varying": "Text"}
+
+# Tables shown in full, with the sentence that introduces each one.
+DETAIL = [
+ ("companies", "is the root of multi-tenancy. Every other company table points to it, and its status decides whether the company's users can sign in."),
+ ("users", "holds the accounts of a company's owner, managers, staff, drivers and accounts team, with the sign-in lock fields."),
+ ("bookings", "is the main table of Module 1. It keeps each event with its client, date, venue, guests, price and status, and since Increment 3 the charge for broken or lost equipment."),
+ ("inventory_items", "is the stock list of Module 2. Each item has a QR token, the quantity owned, an alert level and a replacement price."),
+ ("staff_members", "is the workforce registry used by Module 3 and Module 5. It records the consent to face check-in and the daily wage."),
+ ("attendance_logs", "stores every check-in and check-out, how it was verified and the face match and liveness scores."),
+ ("conversations", "holds one WhatsApp conversation per client phone number for Module 4, with the details collected so far and the reason for any hand-off."),
+ ("ledger_entries", "is the append-only ledger of Module 5. Each entry names a party, may be linked to an event and carries the anomaly score and its reasons."),
+ ("fleet_trips", "holds the trips of Module 6, each with a vehicle, a driver, a start place and the planned and actual times."),
+]
+PURPOSE = {
+ "platform_admins": "Accounts of the PULSE team who review companies",
+ "clients": "Clients of a company, with phone and notes",
+ "booking_history": "Every change made to a booking",
+ "item_movements": "Items sent out, returned, broken or lost for an event",
+ "face_embeddings": "SFace embeddings of a staff member's registered face",
+ "concierge_settings": "WhatsApp number, secrets and reply settings",
+ "kb_entries": "Menus, packages, terms and FAQs written by the company",
+ "kb_passages": "Passages of the knowledge base with their 1,024-number vectors",
+ "conversation_messages": "Messages of a conversation and their delivery state",
+ "finance_settings": "The company's currency",
+ "ledger_history": "Every change made to a ledger entry",
+ "ledger_receipts": "Receipt photos, with what the reader found",
+ "fleet_vehicles": "Vehicles with plate, capacity and usual driver",
+ "fleet_places": "Depots, venues and suppliers with coordinates",
+ "fleet_stops": "Stops of a trip with time windows and arrival times",
+ "fleet_positions": "Positions sent by drivers' phones or trackers",
+}
 
 def esc(s):
     return s.replace("_", "\\_").replace("&", "\\&").replace("%", "\\%").replace("#", "\\#").replace("~", "\\textasciitilde{}")
@@ -82,20 +117,45 @@ def default(d):
     d = d.split("::")[0].strip("'")
     return esc(d[:14])
 
+def length(fmt):
+    if "(" in fmt:
+        return fmt[fmt.index("(") + 1:fmt.index(")")].replace(",", ", ")
+    return "--"
+
 cols = OrderedDict()
 for line in Path(sys.argv[1]).read_text().splitlines():
-    t, c, ty, ln, de, nu = line.split("|")
-    cols.setdefault(t, []).append((c, TYPE.get(ty, ty), de, nu))
+    t, c, ty, cl, npc, nsc, de, nu, fmt = line.split("|")
+    cols.setdefault(t, []).append((c, TYPE.get(ty, ty), length(fmt), de, nu))
+keys = OrderedDict()
+for line in Path(sys.argv[2]).read_text().splitlines():
+    t, kind, cs, ref = line.split("|")
+    cs = ", ".join(dict.fromkeys(x.strip() for x in cs.split(",")))
+    label = {"PRIMARY KEY": "Primary", "UNIQUE": "Unique"}.get(kind) or f"Foreign ({esc(ref)})"
+    keys.setdefault(t, []).append((cs, label))
+order = {"Primary": 0, "Unique": 1}
+
 out = []
-for group, tables in GROUPS:
-    out.append(f"\\subsection{{{group}}}\n")
-    for t in tables:
-        out.append(f"\\begin{{datatable}}{{Table \\texttt{{{esc(t)}}}}}{{tab:dd-{t.replace('_','-')}}}\n")
-        for c, ty, de, nu in cols[t]:
-            desc = TABLE_NOTES.get(t, {}).get(c) or D.get(c, "")
-            out.append(f"{esc(c)} & {esc(desc)} & {ty} & {default(de)} & {'Y' if nu == 'NO' else 'N'}\\\\ \\hline\n")
-        out.append("\\end{datatable}\n\n")
-missing = sorted({c for t in cols for c, *_ in cols[t] if c not in D})
+for t, intro in DETAIL:
+    tt = esc(t)
+    out.append(f"The \\texttt{{{tt}}} table (Table~\\ref{{tab:dd-{t.replace('_','-')}}}) {intro}\n")
+    out.append(f"\\begin{{datatable}}{{\\texttt{{{tt}}} Table}}{{tab:dd-{t.replace('_','-')}}}\n")
+    for c, ty, ln, de, nu in cols[t]:
+        desc = TABLE_NOTES.get(t, {}).get(c) or D.get(c, "")
+        out.append(f"\\tn{{{c}}} & {esc(desc)} & {ty} & {ln} & {default(de)} & {'Y' if nu == 'NO' else 'N'}\\\\ \\hline\n")
+    out.append("\\end{datatable}\n")
+    out.append(f"\\begin{{keytable}}{{Keys of the \\texttt{{{tt}}} Table}}{{tab:keys-{t.replace('_','-')}}}\n")
+    for cs, label in sorted(keys[t], key=lambda k: order.get(k[1], 2)):
+        out.append(f"\\tn{{{t}}} & \\tn{{{cs}}} & {label}\\\\ \\hline\n")
+    out.append("\\end{keytable}\n\n")
+
+shown = {t for t, _ in DETAIL}
+out.append("Table~\\ref{tab:dd-others} lists the other tables. They follow the same rules, and their full definitions are in the migration files of the repository (\\texttt{backend/migrations/versions}).\n")
+out.append("\\begin{othertable}{Other Tables}{tab:dd-others}\n")
+for t in cols:
+    if t in shown or t == "alembic_version": continue
+    out.append(f"{esc(t)} & {esc(PURPOSE[t])} & {len(cols[t])}\\\\ \\hline\n")
+out.append("\\end{othertable}\n")
+missing = sorted({c for t, _ in DETAIL for c, *_ in cols[t] if c not in D})
 assert not missing, missing
 Path(__file__).resolve().parents[1].joinpath("chapters/ch5-tables.tex").write_text("".join(out))
 print(sum(len(v) for v in cols.values()), "columns in", len(cols), "tables")

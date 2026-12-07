@@ -96,13 +96,13 @@ FR26 & The system shall list bookings with search by client, venue or phone, and
 FR27 & The system shall show a live board of the events on a selected day, with the progress of each event (scheduled, dispatched, setup, serving, wind-up, done), refreshed every 30 seconds.\\ \hline
 FR28 & The system shall let staff update an event's progress from their phones; moving out of scheduled shall set the booking to in progress, and reaching done shall set it to completed.\\ \hline
 \multicolumn{2}{|l|}{\textbf{Module 2: QR-Based Inventory \& Crockery Custody Tracker}}\\ \hline
-FR29 & The system shall let managers add and edit inventory items with a name, category, unit, total quantity, minimum level and condition note.\\ \hline
+FR29 & The system shall let managers add and edit inventory items with a name, category, unit, total quantity, minimum level, replacement price of one piece and condition note.\\ \hline
 FR30 & The system shall create a printable QR label for every item or batch, and print a sheet of labels for several items at once.\\ \hline
 FR31 & The system shall let staff send items out to a booking by scanning the QR label with the phone camera or by selecting the item, recording the quantity and the staff member responsible, and shall refuse any quantity larger than what is available.\\ \hline
 FR32 & The system shall let staff record items returned after an event as good pieces, broken pieces or lost, and shall take broken and lost pieces out of the stock.\\ \hline
-FR33 & The system shall reconcile, for every event, the items sent, returned, broken, lost and still out, show who sent each item, and let managers write off pieces that are still missing.\\ \hline
+FR33 & The system shall reconcile, for every event, the items sent, returned, broken, lost and still out, show who sent each item, let managers write off pieces that are still missing, and add the replacement price of broken and lost pieces to the client's bill.\\ \hline
 FR34 & The system shall alert users when the available quantity of an item drops below its minimum level and when items from a past event have not been returned.\\ \hline
-FR35 & The system shall predict how much of each kind of equipment an event needs, either from a booking or from a guest count, event type, service style and menu, and shall show the prediction next to the rule of thumb, the stock available and any shortfall.\\ \hline
+FR35 & The system shall predict how much of each kind of equipment an event needs, either from a booking or from a guest count, event type, service style and menu, and shall show the prediction next to the rule of thumb, the stock available and any shortfall. Once a company has sent out equipment for at least three past events, the prediction for each category shall be scaled by how much that company actually sent compared with the model.\\ \hline
 \multicolumn{2}{|l|}{\textbf{Module 3: Face-Recognition Attendance \& Workforce Registry}}\\ \hline
 FR36 & The system shall let managers create staff profiles with designation, phone number, daily wage and whether the staff member agrees to face check-in.\\ \hline
 FR37 & The system shall register a staff member's face only after consent has been recorded, using three to six webcam photos that pass checks of face size, lighting and sharpness; the registration screen shall guide the person through four poses (front, chin up, left and right) and accept each pose only when the camera sees it. It shall store the face as embeddings, not photographs, and shall refuse a face that is already registered to someone else.\\ \hline
@@ -208,7 +208,7 @@ Early on we built a working prototype of the platform base with company sign-up,
 
 \textbf{Structure:} Following the incremental model in Section~\ref{sec:process}, the project has four phases, each ending at a university evaluation and delivering one set of modules.
 
-\textbf{Time Allocation:} Table~\ref{tab:timeframe} lists the phases and deliverables; Figure~\ref{fig:timeline} plots them.
+\textbf{Time Allocation:} Table~\ref{tab:timeframe} lists the phases and their deliverables.
 
 \textbf{Efficiency:} In each phase the three members build their modules in parallel, review each other's pull requests and merge the work into the main branch, so a working system is ready at every evaluation.
 
@@ -225,8 +225,4 @@ Phase 4 & 11 Apr -- 20 Jun 2027 & 71 days & Modules 10--12, optional chatbot, sy
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
-\centering
-\input{figures/timeline}
-\caption{Project Timeline}\label{fig:timeline}
-\end{figure}
+
