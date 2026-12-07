@@ -11,15 +11,15 @@ from app.modules.attendance.ai.face import get_engine
 from app.modules.bookings import routes as bookings
 from app.modules.concierge import routes as concierge
 from app.modules.concierge.service import get_intents as concierge_intents
-from app.modules.fleet import routes as fleet
 from app.modules.inventory import routes as inventory
+from app.modules.fleet import routes as fleet  # M6: its ETA model loads on first use (trains in under a second)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Load (or train on first run) the AI models in the background, so the first
     # request that needs one does not have to wait.
-    warm_up([bookings.get_reader, inventory.get_predictor, get_engine, concierge_intents, fleet.get_eta_model])
+    warm_up([bookings.get_reader, inventory.get_predictor, get_engine, concierge_intents])
     yield
 
 
@@ -54,8 +54,8 @@ api.include_router(platform.router)  # PULSE team: approves companies
 api.include_router(bookings.router)  # M1, Abdullah
 api.include_router(inventory.router)  # M2, Amna
 api.include_router(attendance.router)  # M3, Atiqa
+api.include_router(fleet.router)  # M6, Atiqa
 api.include_router(concierge.router)  # M4, Abdullah
 api.include_router(concierge.webhook_router)  # M4 WhatsApp webhook (public, signed)
-api.include_router(fleet.router)  # M6, Atiqa
 
 app.include_router(api)
