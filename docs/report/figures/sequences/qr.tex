@@ -1,0 +1,17 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{s}{:Staff}
+\newinst[2.6]{ui}{:Scanner (camera)}
+\newinst[2.6]{api}{:Inventory API}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{s}{scan QR label}{ui}{item, available}
+ \begin{call}{ui}{GET /inventory/items/by-qr/\{token\}}{api}{item}
+  \begin{call}{api}{select item, stock out}{db}{row}\end{call}
+ \end{call}
+\end{call}
+\begin{call}{s}{pick booking, quantity}{ui}{movement saved}
+ \begin{call}{ui}{POST /inventory/movements}{api}{movement}
+  \begin{callself}{api}{quantity <= available?}{ok}\end{callself}
+  \begin{call}{api}{insert movement (out)}{db}{id}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

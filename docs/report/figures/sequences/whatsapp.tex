@@ -1,0 +1,18 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{c}{:Client}
+\newinst[2.6]{wa}{:WhatsApp Cloud API}
+\newinst[2.6]{api}{:Webhook}
+\newinst[2.6]{ai}{:Concierge AI}
+\newinst[2.6]{db}{:PostgreSQL}
+\mess{c}{message}{wa}
+\begin{call}{wa}{POST /webhook/\{key\}}{api}{200 OK}
+ \begin{call}{api}{concierge\_find\_webhook(key)}{db}{company, secret}\end{call}
+ \begin{callself}{api}{check signature, drop duplicate}{ok}\end{callself}
+ \begin{call}{api}{language, intent, details}{ai}{analysis}\end{call}
+ \begin{call}{api}{nearest passages (pgvector)}{db}{passages, scores}\end{call}
+ \begin{call}{api}{build reply or hand off}{ai}{reply text}\end{call}
+ \begin{call}{api}{store messages}{db}{}\end{call}
+ \mess{api}{send reply via Graph API}{wa}
+\end{call}
+\mess{wa}{reply}{c}
+\end{sequencediagram}

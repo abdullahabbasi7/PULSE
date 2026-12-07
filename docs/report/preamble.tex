@@ -68,3 +68,27 @@
   \endhead
   \hline
   \endlastfoot}{\end{longtable}\normalsize}
+
+% --- Diagram helpers -------------------------------------------------------
+% ER entity: \entity{name}{at}{title}{attr1\\attr2...}
+\tikzset{
+  entity/.style={draw,rectangle split,rectangle split parts=2,rectangle split part fill={blue!12,white},
+    font=\tiny,align=left,inner sep=2pt,text width=2.55cm,rounded corners=1pt,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  shared/.style={entity,rectangle split part fill={gray!20,gray!5}},
+  rel/.style={draw,-,thin},
+  card/.style={font=\tiny,fill=white,inner sep=0.5pt},
+  uc/.style={draw,ellipse,align=center,font=\scriptsize,inner sep=1pt,minimum height=0.75cm,text width=3.4cm,fill=yellow!8,execute at begin node={\hyphenpenalty=10000}},
+  sysbox/.style={draw,rounded corners=4pt,inner sep=6pt},
+}
+\newcommand{\entity}[4]{\node[entity] (#1) at (#2) {\textbf{#3}\nodepart{two}#4};}
+\newcommand{\sharedentity}[4]{\node[shared] (#1) at (#2) {\textbf{#3}\nodepart{two}#4};}
+% 1-to-many link with labels near each end
+\newcommand{\onemany}[3][]{\draw[rel,#1] (#2) -- node[card,pos=0.1]{1} node[card,pos=0.9]{N} (#3);}
+% Stick-figure actor
+\newcommand{\actor}[3]{%
+  \begin{scope}[shift={(#2)}]
+    \draw (0,0.35) circle (0.13); \draw (0,0.22) -- (0,-0.15); \draw (-0.22,0.08) -- (0.22,0.08);
+    \draw (0,-0.15) -- (-0.15,-0.42); \draw (0,-0.15) -- (0.15,-0.42);
+    \node[font=\scriptsize,align=center,below] at (0,-0.42) {#3};
+    \coordinate (#1) at (0,0);
+  \end{scope}}

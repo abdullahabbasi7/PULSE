@@ -2396,13 +2396,14 @@
     <bcf:citekey order="28" intorder="1">friedman2001</bcf:citekey>
     <bcf:citekey order="29" intorder="1">wu2023yunet</bcf:citekey>
     <bcf:citekey order="29" intorder="2">zhong2021sface</bcf:citekey>
-    <bcf:citekey order="30" intorder="1">conneau2020xlmr</bcf:citekey>
-    <bcf:citekey order="31" intorder="1">reimers2019sbert</bcf:citekey>
-    <bcf:citekey order="32" intorder="1">lewis2020rag</bcf:citekey>
-    <bcf:citekey order="33" intorder="1">pgvector</bcf:citekey>
-    <bcf:citekey order="34" intorder="1">du2020ppocr</bcf:citekey>
-    <bcf:citekey order="35" intorder="1">li2023trocr</bcf:citekey>
-    <bcf:citekey order="36" intorder="1">shi2017crnn</bcf:citekey>
+    <bcf:citekey order="30" intorder="1">lewis2020rag</bcf:citekey>
+    <bcf:citekey order="31" intorder="1">pgvector</bcf:citekey>
+    <bcf:citekey order="32" intorder="1">weinberger2009hashing</bcf:citekey>
+    <bcf:citekey order="33" intorder="1">pedregosa2011</bcf:citekey>
+    <bcf:citekey order="34" intorder="1">conneau2020xlmr</bcf:citekey>
+    <bcf:citekey order="35" intorder="1">du2020ppocr</bcf:citekey>
+    <bcf:citekey order="35" intorder="2">shi2017crnn</bcf:citekey>
+    <bcf:citekey order="36" intorder="1">li2023trocr</bcf:citekey>
     <bcf:citekey order="37" intorder="1">liu2008iforest</bcf:citekey>
     <bcf:citekey order="38" intorder="1">solomon1987vrptw</bcf:citekey>
     <bcf:citekey order="38" intorder="2">toth2014vrp</bcf:citekey>
@@ -2441,3 +2442,9 @@
     <bcf:citekey order="70" intorder="1">peca2016</bcf:citekey>
     <bcf:citekey order="71" intorder="1">gdpr</bcf:citekey>
     <bcf:citekey order="72" intorder="1">sommerville2016</bcf:citekey>
+    <bcf:citekey order="73" intorder="1">ieee1016</bcf:citekey>
+    <bcf:citekey order="74" intorder="1">pgrls</bcf:citekey>
+    <bcf:citekey order="75" intorder="1">chen1976er</bcf:citekey>
+    <bcf:citekey order="76" intorder="1">booch2005uml</bcf:citekey>
+    <bcf:citekey order="77" intorder="1">cockburn2001usecases</bcf:citekey>
+    <bcf:citekey order="78" intorder="1">booch2005uml</bcf:citekey>

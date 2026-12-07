@@ -1,0 +1,21 @@
+\section{Use-Case Diagram}\label{sec:ucdiagram}
+A use-case diagram shows who uses a system and what each of them uses it for, without saying how the system does it \cite{booch2005uml}. The actors of PULSE are the five company roles of FR14 (owner, manager, staff, driver and accounts), the platform administrator, the client, who has no account and reaches the company on WhatsApp, and the WhatsApp Cloud API, which delivers the client's messages. A line joins an actor to each use case they mainly start. To keep the diagrams readable, two rules are not drawn as lines: every company role can sign in (UC03), and the owner can do everything a manager or an accounts user can. An $\ll$include$\gg$ arrow marks a step that always runs as part of another use case, and an $\ll$extend$\gg$ arrow marks one that runs only in some cases.
+
+Figure~\ref{fig:uc-core} covers the platform base and Modules 1 to 3. Sign-in is shared by every company role. Liveness checking is always part of a face check-in. Figure~\ref{fig:uc-m456} covers Modules 4 to 6. Hand-off to staff extends the concierge conversation whenever the assistant cannot or should not answer, and every ledger entry is scored for anomalies when it is saved.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/usecase-core}}
+\caption{Use-Case Diagram of the Platform Base and Modules 1--3}\label{fig:uc-core}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/usecase-m456}}
+\caption{Use-Case Diagram of Modules 4--6}\label{fig:uc-m456}
+\end{figure}
+
+\section{Use-Case Descriptions}\label{sec:ucdesc}
+A use-case description tells the story of one use case in steps: who takes part, what must be true before it starts, the normal flow, the other flows and what is true when it ends \cite{cockburn2001usecases}. The descriptions below follow the headings of the department format. Each one names the requirements it covers, so a reader can go from a use case to the requirement in Chapter~\ref{ch:srs} and on to the test cases in Chapter~\ref{ch:testplan}.
+
+\input{chapters/ch4-ucdesc}

@@ -1,0 +1,21 @@
+\begin{tikzpicture}[link/.style={draw,thin}]
+\foreach \n/\y/\t in {u11/0/{UC11 Ask the concierge on WhatsApp},hand/-1.3/{Hand off to staff},u12/-2.6/{UC12 Handle a conversation in the inbox},u13/-3.9/{UC13 Manage the knowledge base},u17/-5.2/{UC17 Plan the day's routes},u19/-6.5/{UC19 Watch the live fleet map}}
+  \node[uc] (\n) at (0,\y) {\t};
+\foreach \n/\y/\t in {u14/0/{UC14 Record a ledger entry from a receipt},score/-1.3/{Score entry for anomalies},u15/-2.6/{UC15 Submit and approve an expense claim},u16/-3.9/{UC16 Review flagged entries},u18/-5.2/{UC18 Drive a trip and share location}}
+  \node[uc] (\n) at (5.2,\y) {\t};
+\node[sysbox,fit=(u11)(u19)(u14),label={[font=\small\bfseries]above:PULSE (Modules 4--6)}] {};
+\actor{client}{-3.6,0.2}{Client}
+\node[draw,font=\scriptsize,align=center,fill=gray!10] (wa) at (-3.6,-1.5) {$\ll$system$\gg$\\WhatsApp\\Cloud API};
+\actor{staffl}{-3.6,-3.0}{Staff}
+\actor{manager}{-3.6,-5.2}{Manager}
+\actor{accounts}{8.6,-1.0}{Accounts}
+\actor{driver}{8.6,-4.4}{Staff / Driver}
+\draw[link] (client) -- (u11.west);
+\draw[link] (wa.east) -- (u11.south west);
+\draw[link] (staffl) -- (u12.west);
+\foreach \u in {u12,u13,u17,u19} \draw[link] (manager) -- (\u.west);
+\foreach \u in {u14,u15,u16} \draw[link] (accounts) -- (\u.east);
+\foreach \u in {u15,u18} \draw[link] (driver) -- (\u.east);
+\draw[-{Stealth},dashed] (hand.north) -- node[font=\tiny,right]{$\ll$extend$\gg$} (u11.south);
+\draw[-{Stealth},dashed] (u14.south) -- node[font=\tiny,right]{$\ll$include$\gg$} (score.north);
+\end{tikzpicture}

@@ -1,0 +1,24 @@
+\begin{tikzpicture}
+\entity{pa}{0,0}{platform\_admins}{id (PK)\\email (unique)\\full\_name\\password\_hash\\is\_active}
+\entity{co}{3.3,0}{companies}{id (PK)\\name, phone, city, address\\timezone\\status (pending, active,\\\ \ rejected, suspended)\\reviewed\_by (FK)\\reviewed\_at, review\_note}
+\entity{us}{6.6,0}{users}{id (PK)\\company\_id (FK)\\full\_name, email, phone\\role\\password\_hash\\failed\_logins, locked\_until\\password\_changed\_at}
+\entity{cl}{12.9,0}{clients}{id (PK)\\company\_id (FK)\\name, phone, email\\address, notes}
+\entity{sm}{0,-4.1}{staff\_members}{id (PK)\\company\_id (FK)\\user\_id (FK, optional)\\full\_name, designation\\daily\_wage\\face\_consent\\face\_enrolled\_at}
+\entity{al}{4.6,-4.1}{attendance\_logs}{id (PK)\\staff\_id (FK)\\booking\_id (FK)\\kind (in, out)\\method (face, manual)\\match\_score\\liveness\_score\\note, recorded\_by (FK)}
+\entity{bk}{9.0,-4.1}{bookings}{id (PK)\\client\_id (FK)\\event\_type, event\_date\\start\_time, end\_time\\venue, guest\_count\\menu, package, add\_ons\\quoted\_amount\\status, progress\\inquiry\_text\\created\_by (FK)}
+\entity{bh}{12.9,-4.1}{booking\_history}{id (PK)\\booking\_id (FK)\\actor\_id (FK)\\action, detail}
+\entity{fe}{0,-8.3}{face\_embeddings}{id (PK)\\staff\_id (FK)\\embedding (128 floats)\\quality}
+\entity{ii}{4.6,-8.3}{inventory\_items}{id (PK)\\name, category, unit\\total\_quantity\\min\_quantity\\condition\_note\\qr\_token (unique)}
+\entity{im}{9.0,-8.3}{item\_movements}{id (PK)\\item\_id (FK)\\booking\_id (FK)\\direction (out, in)\\quantity, damaged\\note, recorded\_by (FK)}
+\onemany{pa}{co}
+\onemany{co}{us}
+\onemany{us}{sm}
+\onemany{cl}{bk}
+\onemany{bk}{bh}
+\onemany{bk}{al}
+\onemany{sm}{al}
+\onemany{sm}{fe}
+\onemany{ii}{im}
+\onemany{bk}{im}
+\draw[rel] (us.south east) -- node[card,pos=0.1]{1} node[card,pos=0.9]{N} (bk.north west);
+\end{tikzpicture}

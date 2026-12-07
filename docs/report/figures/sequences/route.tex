@@ -1,0 +1,20 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{m}{:Manager}
+\newinst[2.6]{ui}{:Route planner}
+\newinst[2.6]{api}{:Fleet API}
+\newinst[2.6]{or}{:OR-Tools}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{m}{pick day, vehicles, stops}{ui}{routes vs baseline}
+ \begin{call}{ui}{POST /fleet/plan}{api}{plan, unfitted stops}
+  \begin{call}{api}{places, vehicles, bookings}{db}{rows}\end{call}
+  \begin{callself}{api}{travel-time matrix (ETA model)}{minutes}\end{callself}
+  \begin{call}{api}{VRPTW, 3 s limit}{or}{routes}\end{call}
+  \begin{callself}{api}{first-come baseline}{routes}\end{callself}
+ \end{call}
+\end{call}
+\begin{call}{m}{approve}{ui}{trips created}
+ \begin{call}{ui}{POST /fleet/plan/approve}{api}{trips}
+  \begin{call}{api}{insert trips + stops}{db}{ids}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}
