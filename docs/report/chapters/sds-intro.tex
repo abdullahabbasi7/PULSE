@@ -6,7 +6,7 @@ This Software Design Specification (SDS) describes how PULSE (Predictive Unified
 \section{Scope}
 PULSE is a multi-tenant web platform for catering and event companies. A company requests a workspace, is approved by the platform team, and then manages its bookings (Module~1), equipment stock (Module~2), staff attendance by face check-in (Module~3), WhatsApp client messages (Module~4), accounts ledger (Module~5) and vehicles (Module~6) in one place. Modules 7--12 belong to FYP-II and will be added to this document when their increments start.
 
-The requirements that this design meets are in the Software Requirements Specification, \srsref{}. Requirement numbers such as FR22 or FR45.3 used below refer to that chapter. The tests that check the design are in \testref{}.
+The requirements that this design meets are in the Software Requirements Specification, \srsref{}. Requirement numbers such as FR22 or FR45.3 used below refer to that chapter.
 
 \section{Architecture}
 The system has three tiers, shown in Figure~\ref{fig:architecture}. The frontend is one responsive React application styled with Tailwind CSS \cite{react}. The backend is a FastAPI service written in Python \cite{fastapi}. Data is kept in PostgreSQL, whose row-level security policies make sure that a company can read and write only its own rows \cite{pgrls}. Modules 4 to 6 add the pgvector extension for retrieval, an OCR engine run through ONNX Runtime, Google OR-Tools for routing, and WebSocket connections for live vehicle positions.
