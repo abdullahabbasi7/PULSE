@@ -20,7 +20,7 @@ export function stopBody(s) {
   }
 }
 
-export function StopsEditor({ stops, setStops, places, bookings = [], ordered = true, showLoad = false, onPlaceAdded }) {
+export function StopsEditor({ stops, setStops, places, bookings = [], ordered = true, showLoad = false, onPlaceAdded, maxLoad = null }) {
   // Places found by search or pinned on the map are saved; keep them here too until the parent reloads.
   const [added, setAdded] = useState([])
   const allPlaces = [...places, ...added.filter((a) => !places.some((p) => p.id === a.id))]
@@ -73,7 +73,15 @@ export function StopsEditor({ stops, setStops, places, bookings = [], ordered = 
           {showLoad && (
             <label className="text-xs text-ink-600">
               Load kg
-              <input inputMode="numeric" className={small} value={s.load_kg} onChange={(e) => update(i, 'load_kg', e.target.value.replace(/\D/g, ''))} />
+              <input
+                inputMode="numeric"
+                className={`${small} ${maxLoad && Number(s.load_kg || 0) > maxLoad.kg ? '!border-red-400 !ring-red-200' : ''}`}
+                value={s.load_kg}
+                onChange={(e) => update(i, 'load_kg', e.target.value.replace(/\D/g, ''))}
+              />
+              {maxLoad && Number(s.load_kg || 0) > maxLoad.kg && (
+                <span className="mt-1 block text-red-600">More than the biggest vehicle ({maxLoad.name}, {maxLoad.kg.toLocaleString()} kg) can carry.</span>
+              )}
             </label>
           )}
           <label className="text-xs text-ink-600">

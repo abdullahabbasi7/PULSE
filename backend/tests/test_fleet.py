@@ -430,3 +430,13 @@ def test_place_search_reads_nominatim_and_falls_back_to_photon():
 
     found = geocode.search("pearl hall fallback test", None, get=photon_only)
     assert found[0].name == "Pearl Hall" and found[0].address == "Pearl Hall, Rawalpindi" and found[0].lat == 33.6
+
+
+def test_planner_explains_why_a_stop_was_not_fitted():
+    from app.modules.fleet.ai.planner import PlanStop, PlanVehicle, why_unassigned
+
+    minutes = lambda kms: [k * 2.5 for k in kms]  # noqa: E731
+    depot, fleet = (33.66, 73.05), [PlanVehicle("truck", 2000), PlanVehicle("pickup", 700)]
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, None, 20, 10000), minutes) == ("capacity", 2000)
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, -370, 20, 100), minutes)[0] == "too_early"
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, 100, 20, 100), minutes) == ("combination", 0)

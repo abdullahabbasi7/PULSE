@@ -29,6 +29,10 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
   const depotId = form.depot_place_id || depots[0]?.id || ''
   const vehicleIds = chosen ?? (vehicles.data || []).map((v) => v.id)
   const placeById = useMemo(() => Object.fromEntries((places.data || []).map((p) => [p.id, p])), [places.data])
+  const plannedCount = plan ? plan.routes.filter((r) => r.stops.length).length : 0
+  // The biggest load one vehicle can carry (only when every chosen vehicle has a capacity set).
+  const chosenVehicles = (vehicles.data || []).filter((v) => vehicleIds.includes(v.id))
+  const biggest = chosenVehicles.length && chosenVehicles.every((v) => v.capacity_kg) ? chosenVehicles.reduce((a, v) => (v.capacity_kg > a.capacity_kg ? v : a)) : null
   const set = (key) => (e) => {
     setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
     setPlan(null)
@@ -55,6 +59,10 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
   async function propose() {
     if (stops.some((s) => !s.place_id)) return setError('Choose a place for every stop.')
     if (!vehicleIds.length) return setError('Choose at least one vehicle.')
+    const heavy = biggest && stops.findIndex((st) => Number(st.load_kg || 0) > biggest.capacity_kg)
+    if (biggest && heavy >= 0) {
+      return setError(`Stop ${heavy + 1} carries ${Number(stops[heavy].load_kg).toLocaleString()} kg, more than the biggest vehicle chosen (${biggest.name}, ${biggest.capacity_kg.toLocaleString()} kg). Split it into smaller stops or choose a bigger vehicle.`)
+    }
     setBusy('plan')
     setError('')
     try {
@@ -151,7 +159,7 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
             <Icon name="calendar" className="h-4 w-4" /> Add this day's events ({bookings.data?.length ?? 0})
           </Button>
         </div>
-        <StopsEditor stops={stops} setStops={(s) => { setStops(s); setPlan(null) }} places={places.data || []} bookings={bookings.data || []} ordered={false} showLoad onPlaceAdded={(p) => places.setData([...(places.data || []), p])} />
+        <StopsEditor stops={stops} setStops={(s) => { setStops(s); setPlan(null) }} places={places.data || []} bookings={bookings.data || []} ordered={false} showLoad maxLoad={biggest ? { kg: biggest.capacity_kg, name: biggest.name } : null} onPlaceAdded={(p) => places.setData([...(places.data || []), p])} />
         <div className="mt-4"><Alert key={error}>{error}</Alert></div>
         <div className="mt-4 flex justify-end">
           <Button onClick={propose} loading={busy === 'plan'} disabled={!depotId}><Icon name="sparkle" className="h-4 w-4" /> Plan routes</Button>
@@ -187,8 +195,14 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
             {plan.unassigned.length > 0 && (
               <div className="mb-3">
                 <Alert tone="warning">
-                  These stops cannot be reached inside their windows with these vehicles:{' '}
-                  {plan.unassigned.map((i) => `${i + 1}. ${placeById[stops[i].place_id]?.name}`).join(', ')}. Add a vehicle, widen the window or leave earlier.
+                  {plan.unassigned.length === 1 ? 'One stop could not be planned:' : `${plan.unassigned.length} stops could not be planned:`}
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    {plan.unassigned.map((i) => (
+                      <li key={i}>
+                        <strong>{i + 1}. {placeById[stops[i].place_id]?.name}</strong>: {plan.unassigned_reasons?.[i] || 'it does not fit with these vehicles and windows.'}
+                      </li>
+                    ))}
+                  </ul>
                 </Alert>
               </div>
             )}
@@ -226,7 +240,9 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setPlan(null)}>Discard</Button>
-              <Button onClick={approve} loading={busy === 'approve'}><Icon name="check" className="h-4 w-4" /> Approve and create trips</Button>
+              <Button onClick={approve} loading={busy === 'approve'} disabled={!plannedCount} title={plannedCount ? undefined : 'No stop could be planned, so there is nothing to approve yet.'}>
+                <Icon name="check" className="h-4 w-4" /> Approve and create trips
+              </Button>
             </div>
           </Card>
         )}
