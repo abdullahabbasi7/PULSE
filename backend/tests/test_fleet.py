@@ -411,3 +411,22 @@ def test_map_tiles_fall_back_to_the_next_provider_and_check_tile_numbers(monkeyp
     assert tiles.get_tile(12, 2880, 1645, fetcher=fake)[0] == b"\x89PNG tile" and len(calls) == 2  # from the cache
     with pytest.raises(HTTPException):
         tiles.get_tile(3, 99, 1, fetcher=fake)
+
+
+def test_place_search_reads_nominatim_and_falls_back_to_photon():
+    from app.modules.fleet import geocode
+
+    def nominatim(path, params):
+        assert path == "search" and params["q"] == "f-7 markaz test"
+        return [{"name": "F-7 Markaz", "display_name": "F-7 Markaz, Islamabad, Pakistan", "lat": "33.7205", "lon": "73.0560"}]
+
+    found = geocode.search("f-7 markaz test", (33.66, 73.05), get=nominatim)
+    assert found[0].name == "F-7 Markaz" and abs(found[0].lng - 73.056) < 1e-6
+
+    def photon_only(path, params):
+        if path == "search":
+            raise OSError("nominatim down")
+        return {"features": [{"geometry": {"coordinates": [73.1, 33.6]}, "properties": {"name": "Pearl Hall", "city": "Rawalpindi"}}]}
+
+    found = geocode.search("pearl hall fallback test", None, get=photon_only)
+    assert found[0].name == "Pearl Hall" and found[0].address == "Pearl Hall, Rawalpindi" and found[0].lat == 33.6

@@ -151,7 +151,7 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
             <Icon name="calendar" className="h-4 w-4" /> Add this day's events ({bookings.data?.length ?? 0})
           </Button>
         </div>
-        <StopsEditor stops={stops} setStops={(s) => { setStops(s); setPlan(null) }} places={places.data || []} bookings={bookings.data || []} ordered={false} showLoad />
+        <StopsEditor stops={stops} setStops={(s) => { setStops(s); setPlan(null) }} places={places.data || []} bookings={bookings.data || []} ordered={false} showLoad onPlaceAdded={(p) => places.setData([...(places.data || []), p])} />
         <div className="mt-4"><Alert key={error}>{error}</Alert></div>
         <div className="mt-4 flex justify-end">
           <Button onClick={propose} loading={busy === 'plan'} disabled={!depotId}><Icon name="sparkle" className="h-4 w-4" /> Plan routes</Button>

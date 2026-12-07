@@ -1,6 +1,8 @@
 // Editable list of stops, used by "New trip" and by the route planner.
 import { Button, CONTROL } from '../../components/ui/index.js'
 import { Icon } from '../../layout/icons.jsx'
+import { useState } from 'react'
+import { PlacePicker } from './PlacePicker.jsx'
 import { PURPOSES } from './shared.jsx'
 
 export const BLANK_STOP = { place_id: '', booking_id: '', purpose: 'deliver', window_start: '', window_end: '', service_minutes: '20', load_kg: '' }
@@ -18,7 +20,14 @@ export function stopBody(s) {
   }
 }
 
-export function StopsEditor({ stops, setStops, places, bookings = [], ordered = true, showLoad = false }) {
+export function StopsEditor({ stops, setStops, places, bookings = [], ordered = true, showLoad = false, onPlaceAdded }) {
+  // Places found by search or pinned on the map are saved; keep them here too until the parent reloads.
+  const [added, setAdded] = useState([])
+  const allPlaces = [...places, ...added.filter((a) => !places.some((p) => p.id === a.id))]
+  const addPlace = (place) => {
+    setAdded((list) => [...list, place])
+    onPlaceAdded?.(place)
+  }
   const update = (i, key, value) => setStops(stops.map((s, j) => (j === i ? { ...s, [key]: value } : s)))
   const move = (i, d) => {
     const next = [...stops]
@@ -32,12 +41,7 @@ export function StopsEditor({ stops, setStops, places, bookings = [], ordered = 
         <div key={i} className="grid grid-cols-2 gap-2 rounded-xl bg-ink-50 p-3 md:grid-cols-3">
           <div className="col-span-2 flex items-center gap-2 md:col-span-3">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">{i + 1}</span>
-            <select aria-label="Place" className={`${small} flex-1`} value={s.place_id} onChange={(e) => update(i, 'place_id', e.target.value)}>
-              <option value="">Choose a place…</option>
-              {places.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}{p.kind === 'depot' ? ' (depot)' : ''}</option>
-              ))}
-            </select>
+            <PlacePicker value={s.place_id} places={allPlaces} onChange={(id) => update(i, 'place_id', id)} onPlaceAdded={addPlace} />
             {ordered && (
               <>
                 <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">↑</Button>
