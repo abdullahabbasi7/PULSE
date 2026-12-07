@@ -43,6 +43,17 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
     onClose()
   }
 
+  // On a transfer slip, money out goes to the payee ("Sending to") and money in comes from
+  // the payer ("Sending from"); other receipts only have the shop name.
+  const partyFrom = (result, kind) =>
+    (KIND[kind]?.dir === 'in' ? result.payer : result.payee) || result.vendor || ''
+
+  function changeKind(e) {
+    const kind = e.target.value
+    const auto = scan && current.party_name === partyFrom(scan, current.kind)
+    setForm({ ...current, kind, party_name: auto ? partyFrom(scan, kind) : current.party_name })
+  }
+
   function scanned(result) {
     setScan(result)
     const suggested = claim ? (CLAIM_KINDS.some((k) => k.value === result.kind) ? result.kind : 'other_expense') : result.kind
@@ -52,8 +63,10 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
       ocr_used: result.total != null,
       amount: result.total != null ? String(Number(result.total)) : current.amount,
       entry_date: result.date || current.entry_date,
-      party_name: !claim && result.vendor && !current.party_name ? result.vendor : current.party_name,
+      party_name: !claim && !current.party_name ? partyFrom(result, entry ? current.kind : suggested) : current.party_name,
       kind: entry ? current.kind : suggested,
+      method: result.method || current.method,
+      reference: current.reference || result.reference || '',
     })
   }
 
@@ -117,7 +130,7 @@ export function EntryModal({ open, entry, claim = false, currency, preset, onClo
         <ScanNote scan={scan} currency={currency} />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField id="f_kind" label="Type" options={kinds.map((k) => ({ value: k.value, label: `${k.label} (${k.dir === 'in' ? 'money in' : 'money out'})` }))}
-            value={current.kind} onChange={set('kind')} disabled={Boolean(entry)} />
+            value={current.kind} onChange={changeKind} disabled={Boolean(entry)} />
           <Field id="f_date" type="date" kind="date" required label="Date" value={current.entry_date} max={today} onChange={set('entry_date')} />
           <Field id="f_amount" kind="money" required label={`Amount (${currency})`} inputMode="decimal" value={current.amount} onChange={set('amount')} />
           <SelectField id="f_method" label="Paid by" options={METHODS} value={current.method} onChange={set('method')} />

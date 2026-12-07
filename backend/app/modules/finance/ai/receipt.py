@@ -273,18 +273,70 @@ def _spaced(text: str) -> str:
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)
 
 
-def find_payee(rows: list[Row]) -> str | None:
-    """On a transfer slip the other party is the line after "Sending to" / "Beneficiary"."""
+_PAYER_LABEL = re.compile(r"^(sending\s*from|sent\s*from|paid\s*from|transferred\s*from|from|sender(\s*name)?|"
+                          r"remitter(\s*name)?|payer(\s*name)?|from\s*account)\s*[:\-]?\s*", re.I)
+_ACCOUNT_SUFFIX = re.compile(r"[\s\-]*(asaan|current|savings?|basic|digital)?\s*(account|a/c)\s*$", re.I)
+
+
+def find_party(rows: list[Row], label: re.Pattern) -> str | None:
+    """The name after a label line such as "Sending to" or "Sending from". A long name the app
+    wrapped over two lines ("ABDULLAH IFTIKHAR" / "ABBASI-ASAAN ACCOUNT") is joined back."""
     for i, row in enumerate(rows):
         spaced = _spaced(row.text).strip()
-        m = _PAYEE_LABEL.match(spaced)
-        if not m or (m.group(1).lower() == "to" and not spaced[m.end(1):m.end(1) + 1] in (":", "-")):
+        m = label.match(spaced)
+        if not m or (m.group(1).lower() in ("to", "from") and spaced[m.end(1):m.end(1) + 1] not in (":", "-")):
             continue
         rest = spaced[m.end():].strip()
-        for text in [rest] + [r.text for r in rows[i + 1:i + 3]]:
+        following = [r.text for r in rows[i + 1:i + 3]]
+        for k, text in enumerate([rest] + following):
             text = _spaced(text).strip(" *-:")
             if len(re.findall(r"[^\W\d_]", text)) >= 3 and "*" not in text and not amounts_in(text) and not _STATUS.search(text):
+                nxt = following[k] if k < len(following) else ""  # the line after this one
+                if text.isupper() and nxt.isupper() and "*" not in nxt and not (_PAYEE_LABEL.match(nxt) or _PAYER_LABEL.match(nxt)):
+                    text = f"{text} {nxt}"
+                text = _ACCOUNT_SUFFIX.sub("", text).strip(" -")
+                if text.isupper():
+                    text = text.title()
                 return re.sub(r"\s+", " ", text)[:120]
+    return None
+
+
+def find_payee(rows: list[Row]) -> str | None:
+    """On a transfer slip the person paid is the line after "Sending to" / "Beneficiary"."""
+    return find_party(rows, _PAYEE_LABEL)
+
+
+def find_payer(rows: list[Row]) -> str | None:
+    """...and the person who paid is the line after "Sending from" / "Sender"."""
+    return find_party(rows, _PAYER_LABEL)
+
+
+_METHOD_RULES = (
+    ("bank_transfer", re.compile(r"raast|ibft|\bift\b|bank\s*transfer|funds?\s*transfer|online\s*transfer|\biban\b|interbank|\bpk\*{3,}\d|\bpk\d{2}[a-z]{4}", re.I)),
+    ("mobile_wallet", re.compile(r"jazz\s*cash|easy\s*paisa|sada\s*pay|naya\s*pay|upaisa|wallet", re.I)),
+    ("card", re.compile(r"\b(visa|master\s*card|unionpay|amex|debit\s*card|credit\s*card|card\s*no|paid\s*by\s*card)\b|\*{4}\s*\d{4}", re.I)),
+    ("cheque", re.compile(r"\bcheque\b|\bchq\b", re.I)),
+    ("cash", re.compile(r"\bcash\b|tendered|\bchange\b", re.I)),
+)
+
+
+def find_method(rows: list[Row]) -> str | None:
+    """How it was paid, from the wording: a Raast/IBFT slip is a bank transfer even if the
+    other side banks with a wallet such as NayaPay."""
+    text = " ".join(_spaced(r.text) for r in rows)
+    for method, pattern in _METHOD_RULES:
+        if pattern.search(text):
+            return method
+    return None
+
+
+def find_reference(rows: list[Row]) -> str | None:
+    """The transaction reference or ID, e.g. "Transaction Ref No. 497618" -> "497618"."""
+    for row in rows:
+        if is_id_line(row.text) and re.search(r"ref|transaction|txn|trx|rrn|stan|tid", _squash(row.text)):
+            m = re.search(r"([A-Za-z0-9\-]*\d{4,}[A-Za-z0-9\-]*)\s*$", row.text.strip())
+            if m:
+                return m.group(1)[:60]
     return None
 
 
@@ -359,6 +411,10 @@ class ReceiptFields:
     confidence: float
     text: list[str]
     seconds: float = 0.0
+    payer: str | None = None
+    payee: str | None = None
+    method: str | None = None
+    reference: str | None = None
 
 
 class ReceiptReader:
@@ -382,7 +438,8 @@ class ReceiptReader:
     def extract(self, rows: list[Row]) -> ReceiptFields:
         total, confidence = self.pick_total(rows)
         return ReceiptFields(total, find_date(rows), find_vendor(rows), find_currency(rows), suggest_kind(rows),
-                             round(confidence, 3), [r.text for r in rows])
+                             round(confidence, 3), [r.text for r in rows], payer=find_payer(rows), payee=find_payee(rows),
+                             method=find_method(rows), reference=find_reference(rows))
 
     def read(self, image: np.ndarray) -> ReceiptFields:
         start = time.perf_counter()

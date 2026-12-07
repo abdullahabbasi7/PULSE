@@ -179,7 +179,8 @@ export function ScanNote({ scan, currency }) {
         <p className="mt-1 text-brand-800">
           Total {money(scan.total, scan.currency || currency)}
           {scan.date && ` · dated ${scan.date}`}
-          {scan.vendor && ` · ${scan.vendor}`}
+          {scan.payer && scan.payee ? ` · ${scan.payer} → ${scan.payee}` : scan.vendor && ` · ${scan.vendor}`}
+          {scan.method && ` · ${METHODS.find((m) => m.value === scan.method)?.label || scan.method}`}
           {` · ${Math.round(scan.confidence * 100)}% sure of the total · ${scan.seconds}s`}
         </p>
       )}

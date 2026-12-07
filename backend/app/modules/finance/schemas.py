@@ -159,6 +159,10 @@ class ScanOut(BaseModel):
     confidence: float
     text: list[str]
     seconds: float
+    payer: str | None = None  # transfer slips: who sent the money ("Sending from")
+    payee: str | None = None  # ...and who received it ("Sending to")
+    method: str | None = None  # cash, bank_transfer, card, cheque or mobile_wallet, when the receipt says
+    reference: str | None = None  # transaction reference or ID
 
 
 class KindTotal(BaseModel):

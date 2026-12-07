@@ -171,6 +171,8 @@ def test_transfer_slip_amount_is_not_the_reference_number():
     assert fields.date == date(2026, 11, 27) and fields.currency == "PKR"
     assert find_vendor(rows) == "Sara Malik"  # the payee, not "Transaction Successful"
     assert amounts_in("PK*******5001") == [] and amounts_in("27 Nov 2026 11:08 PM") == []
+    assert fields.payee == "Sara Malik" and fields.payer == "Aliraza Ali"  # money out vs money in
+    assert fields.method == "bank_transfer" and fields.reference == "497618"
 
 
 def _receipt_photo() -> str:

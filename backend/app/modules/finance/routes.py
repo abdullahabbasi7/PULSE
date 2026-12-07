@@ -524,6 +524,7 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
         vendor=fields.vendor, currency=fields.currency,
         currency_matches=(fields.currency == currency) if fields.currency else None,
         kind=fields.kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
+        payer=fields.payer, payee=fields.payee, method=fields.method, reference=fields.reference,
     )
 
 
