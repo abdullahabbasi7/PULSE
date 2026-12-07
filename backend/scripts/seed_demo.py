@@ -178,6 +178,9 @@ def main() -> None:
     print("Demo only. On a live server, create your own admin with scripts.create_platform_admin.")
     print(f"\nDemo password for every account: {PASSWORD}")
     print("Sign in with an email such as owner@royal-demo.pk, or a mobile number such as 0300 0000001.")
+    from scripts.seed_fleet_demo import main as seed_fleet  # M6 fleet demo
+
+    seed_fleet()
 
 
 if __name__ == "__main__":

@@ -61,6 +61,26 @@ export const MODULES = {
       'Daily attendance sheet and absentee list',
     ],
   },
+  fleet: {
+    code: 'M6',
+    path: '/fleet',
+    title: 'Fleet & Routes',
+    owner: 'Atiqa Jabeen',
+    glaze: 'saffron',
+    icon: 'truck',
+    summary: 'See every van live on the map, send drivers their next stop and plan the day’s routes across venues.',
+    ai: {
+      name: 'Route planner and arrival estimates',
+      text: 'Works out which van goes where and in what order so every delivery arrives inside its window, and predicts arrival times from traffic patterns.',
+      technique: 'Optimisation (OR-Tools vehicle routing) and a learned travel-time model',
+    },
+    features: [
+      'Live map of vans from the driver’s phone or a GPS tracker',
+      'Driver screen with the next stop, directions and one-tap updates',
+      'Arrival estimates with alerts for late vehicles and lost signal',
+      'Route planner that proposes routes for a manager to approve',
+    ],
+  },
   concierge: {
     code: 'M4',
     path: '/concierge',

@@ -13,6 +13,7 @@ export const NAV_ITEMS = [
   { to: '/bookings', label: 'Bookings & Events', icon: 'calendar', section: 'modules', module: 'M1', roles: ['owner', 'manager', 'staff', 'driver'] },
   { to: '/inventory', label: 'Inventory', icon: 'box', section: 'modules', module: 'M2', roles: ['owner', 'manager', 'staff'] },
   { to: '/staff', label: 'Staff & Attendance', icon: 'badge', section: 'modules', module: 'M3', roles: ['owner', 'manager', 'accounts', 'staff'] },
+  { to: '/fleet', label: 'Fleet & Routes', icon: 'truck', section: 'modules', module: 'M6', roles: ['owner', 'manager', 'driver'] },
   { to: '/concierge', label: 'WhatsApp Concierge', icon: 'phone', section: 'modules', module: 'M4', roles: ['owner', 'manager', 'staff'] },
   { to: '/team', label: 'Team Accounts', icon: 'users', section: 'admin', roles: ['owner', 'manager'] },
   { to: '/settings', label: 'Company Settings', icon: 'settings', section: 'admin', roles: ['owner'] },
