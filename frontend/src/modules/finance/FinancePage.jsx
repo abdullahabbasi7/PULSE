@@ -123,6 +123,12 @@ export function FinancePage() {
   function saved(entry, isNew) {
     toast(isNew ? (entry.status === 'pending' ? 'Claim submitted for approval' : 'Entry saved') : 'Entry updated')
     if (entry.anomaly_status === 'flagged' && fin) toast('This entry was flagged as unusual. Open it to see why.')
+    // The ledger shows this month by default; a receipt from last month would be saved but out of
+    // sight. Widen the dates so the entry just saved is always in the list.
+    if (entry.status !== 'pending' && (entry.entry_date < range.from || entry.entry_date > range.to)) {
+      setRange({ from: entry.entry_date < range.from ? entry.entry_date : range.from, to: entry.entry_date > range.to ? entry.entry_date : range.to })
+      toast(`Showing entries from ${entry.entry_date < range.from ? entry.entry_date : range.from} so you can see it`)
+    }
     bump()
   }
 
