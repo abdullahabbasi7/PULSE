@@ -42,6 +42,8 @@ const PATHS = {
   play: 'M8 5v14l11-7z',
   history: 'M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M4 4v4h4M12 8v4l3 2',
   scan: 'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16',
+  wallet: 'M4 7h15a1 1 0 011 1v11H4zM4 7l11-3v3M15 13h3',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
   chart: 'M5 19V9M10 19V5M15 19v-7M20 19v-4M3 19h18',
   sparkle: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6',
 }

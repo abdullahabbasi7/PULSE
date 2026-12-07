@@ -213,7 +213,8 @@ def _score(session: Session, entry: LedgerEntry, names: _Names | None = None) ->
     key = _party_key(entry)
     same_kind, same_party = [], []
     for other, guests, event_day in rows:
-        rec = anomaly_ai.Rec(other.kind, float(other.amount), other.entry_date, _party_key(other), guests, event_day)
+        rec = anomaly_ai.Rec(other.kind, float(other.amount), other.entry_date, _party_key(other), guests, event_day,
+                             booking=str(other.booking_id) if other.booking_id else None)
         same_kind.append(rec)
         if key and rec.party == key:
             same_party.append(rec)
@@ -230,7 +231,7 @@ def _score(session: Session, entry: LedgerEntry, names: _Names | None = None) ->
     rec = anomaly_ai.Rec(
         entry.kind, float(entry.amount), entry.entry_date, key, booking.guest_count if booking else None,
         booking.event_date if booking else None, created.astimezone(zone).hour, entry.receipt_id is not None,
-        overpaid, party_label=names.party(entry),
+        overpaid, booking=str(entry.booking_id) if entry.booking_id else None, party_label=names.party(entry),
     )
     result = get_detector().score(rec, same_kind, same_party)
     entry.anomaly_score = result.score

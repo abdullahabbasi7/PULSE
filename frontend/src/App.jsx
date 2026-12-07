@@ -15,6 +15,7 @@ import { BookingsPage } from './modules/bookings/BookingsPage.jsx' // M1 · Abdu
 import { InventoryPage } from './modules/inventory/InventoryPage.jsx' // M2 · Amna
 import { AttendancePage } from './modules/attendance/AttendancePage.jsx' // M3 · Atiqa
 import { ConciergePage } from './modules/concierge/ConciergePage.jsx' // M4 · Abdullah
+import { FinancePage } from './modules/finance/FinancePage.jsx' // M5 · Amna
 
 function guarded(path, element) {
   return <RequireAuth roles={rolesFor(path)}>{element}</RequireAuth>
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/inventory/*" element={guarded('/inventory', <InventoryPage />)} />
         <Route path="/staff/*" element={guarded('/staff', <AttendancePage />)} />
         <Route path="/concierge" element={guarded('/concierge', <ConciergePage />)} />
+        <Route path="/finance/*" element={guarded('/finance', <FinancePage />)} />
         <Route path="/team" element={guarded('/team', <TeamPage />)} />
         <Route path="/settings" element={guarded('/settings', <SettingsPage />)} />
         <Route path="/account" element={<AccountPage />} />

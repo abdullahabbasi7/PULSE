@@ -81,6 +81,26 @@ export const MODULES = {
       'Staff inbox with take over, hand back and booking from chat',
     ],
   },
+  finance: {
+    code: 'M5',
+    path: '/finance',
+    title: 'Finance & Ledger',
+    owner: 'Amna Arslan',
+    glaze: 'brand',
+    icon: 'wallet',
+    summary: 'Record every payment in and out against an event and a person, with receipts read from photos.',
+    ai: {
+      name: 'Receipt reader and anomaly flags',
+      text: 'Reads the total, date and supplier from a receipt photo, and flags payments and claims that look unusual for your company.',
+      technique: 'OCR with a learned total ranker; Isolation Forest anomaly detection',
+    },
+    features: [
+      'Ledger of client payments, supplier bills, wages, fuel and petty cash',
+      'Expense claims from staff and drivers, approved by accounts',
+      'Client balances with ready-made payment reminders',
+      'Profit of each event, wages due from attendance and CSV export',
+    ],
+  },
 }
 
 // Full class strings so Tailwind can see them.

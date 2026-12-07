@@ -58,8 +58,8 @@ const RULES = {
     check: (v) => (/^\d+$/.test(v.trim()) ? null : 'Enter a whole number, e.g. 50.'),
   },
   money: {
-    live: (v) => (/[^\d.]/.test(v) ? 'Enter the amount in numbers only, without commas or Rs.' : null),
-    check: (v) => (/^\d+(\.\d{1,2})?$/.test(v.trim()) ? null : 'Enter an amount in numbers, e.g. 150000.'),
+    live: (v) => (/[^\d.]/.test(v) ? 'Enter the amount in numbers only, without commas or a currency sign.' : null),
+    check: (v) => (/^\d+(\.\d{1,3})?$/.test(v.trim()) ? null : 'Enter an amount in numbers, e.g. 150000.'),
   },
   unit: {
     live: (v) => (/\d/.test(v) ? 'A unit is a word, e.g. pcs or sets.' : null),

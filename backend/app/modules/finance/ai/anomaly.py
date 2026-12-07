@@ -9,7 +9,8 @@ Features (all >= 0, larger = more unusual):
     kind_z     robust z-score of log(amount) against the company's entries of the same type
     party_z    the same, against entries of this type for the same person or supplier
     guest_z    the same for cost per guest, for event expenses
-    duplicate  1 if the same type, party and amount was recorded within 7 days
+    duplicate  1 if the same type, party and amount was recorded within 7 days (for wages and
+               salaries, which repeat exactly: on the same day or for the same event)
     event_gap  log(1 + days the entry was recorded after its event)
     odd_hour   1 if recorded between midnight and 6 am (company time)
     no_receipt 1 if an above-usual expense has no receipt photo
@@ -34,6 +35,7 @@ MODEL_FILE = "finance_anomaly.joblib"
 FEATURES = ("kind_z", "party_z", "guest_z", "duplicate", "event_gap", "odd_hour", "no_receipt", "overpaid")
 EXPENSE_KINDS = ("supplier_bill", "fuel", "petty_cash", "other_expense")
 PER_GUEST_KINDS = ("supplier_bill", "fuel", "petty_cash", "wage")
+RECURRING = ("wage", "salary")
 MIN_KIND_HISTORY = 5
 MIN_PARTY_HISTORY = 3
 Z_CLIP = 10.0
@@ -59,6 +61,7 @@ class Rec:
     hour: int = 12
     has_receipt: bool = True
     overpaid: float = 0.0
+    booking: str | None = None  # event the entry belongs to
     party_label: str | None = None  # display name for reasons
     label: int = 0  # simulation only: 1 = injected anomaly
     tag: str = ""
@@ -99,7 +102,15 @@ def features(rec: Rec, same_kind: list[Rec], same_party: list[Rec]) -> tuple[np.
     duplicate_of = None
     if rec.party:
         for r in same_party:
-            if abs(r.amount - rec.amount) <= 0.005 * rec.amount and abs((r.entry_date - rec.entry_date).days) <= 7:
+            if abs(r.amount - rec.amount) >= 0.01:  # exact repeat (to the cent)
+                continue
+            if rec.kind in RECURRING:
+                # A fixed daily wage or salary repeats exactly; only the same day or event is a duplicate.
+                # With both linked to events, only the same event counts (one person can work two events a day).
+                same = r.booking == rec.booking if rec.booking and r.booking else r.entry_date == rec.entry_date
+            else:
+                same = abs((r.entry_date - rec.entry_date).days) <= 7
+            if same:
                 duplicate_of = r
                 break
 
@@ -216,7 +227,8 @@ def simulate_company(rng: random.Random, n_events: int = 40, anomaly_rate: float
     def hour() -> int:
         return rng.randint(6, 23) if rng.random() > 0.01 else rng.randint(0, 5)
 
-    for _ in range(n_events):
+    for event_no in range(n_events):
+        booking = f"event{event_no}"
         event_day = start + timedelta(days=rng.randint(0, 360))
         guests = int(math.exp(rng.uniform(math.log(40), math.log(1200))))
         quote = BASE["client_payment"] * scale * guests / 300 * math.exp(rng.gauss(0, 0.2))
@@ -231,7 +243,7 @@ def simulate_company(rng: random.Random, n_events: int = 40, anomaly_rate: float
             amount = BASE["fuel"] * scale * math.exp(rng.gauss(0, 0.3)) * (1 + guests / 2000)
             recs.append(Rec("fuel", amount, event_day + timedelta(days=rng.randint(0, 2)), d, guests, event_day, hour(), rng.random() > 0.15))
         for s in rng.sample(staff, min(len(staff), max(3, guests // 60))):
-            recs.append(Rec("wage", wage_of[s] * math.exp(rng.gauss(0, 0.05)), event_day + timedelta(days=rng.randint(0, 3)), s, None, event_day, hour()))
+            recs.append(Rec("wage", wage_of[s], event_day + timedelta(days=rng.randint(0, 3)), s, None, event_day, hour(), booking=booking))
         if rng.random() < 0.6:
             recs.append(Rec("petty_cash", BASE["petty_cash"] * scale * math.exp(rng.gauss(0, 0.5)), event_day, rng.choice(staff), guests, event_day, hour(), rng.random() > 0.3))
     for month in range(12):
@@ -252,14 +264,15 @@ def simulate_company(rng: random.Random, n_events: int = 40, anomaly_rate: float
         if i < warm or rng.random() >= anomaly_rate:
             continue
         kind = rng.choice(["inflated", "inflated", "duplicate", "far_from_event", "night", "overpaid", "per_guest"])
-        bad = Rec(r.kind, r.amount, r.entry_date, r.party, r.guests, r.event_date, r.hour, r.has_receipt, label=1, tag=kind)
+        bad = Rec(r.kind, r.amount, r.entry_date, r.party, r.guests, r.event_date, r.hour, r.has_receipt, booking=r.booking,
+                  label=1, tag=kind)
         if kind == "inflated":
             bad.amount = r.amount * rng.uniform(3, 10)
             bad.has_receipt = rng.random() > 0.5
         elif kind == "duplicate":
             if not r.party:
                 continue
-            bad.entry_date = r.entry_date + timedelta(days=rng.randint(0, 5))
+            bad.entry_date = r.entry_date + timedelta(days=0 if r.kind in RECURRING else rng.randint(0, 5))
         elif kind == "far_from_event":
             if not r.event_date:
                 continue
