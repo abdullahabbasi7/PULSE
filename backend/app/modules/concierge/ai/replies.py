@@ -6,6 +6,7 @@ what it can promise is controlled: none of them confirms a booking, a date or a 
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 FIELD_NAMES = {
@@ -32,6 +33,22 @@ TEXT = {
         "en": "Hello and welcome to {company}! I'm the virtual assistant. Ask me about our menus, packages and terms, or tell me about your event (type, date and number of guests).",
         "roman_ur": "Assalam o alaikum, {company} mein khush aamdeed! Main virtual assistant hoon. Menu, packages ya terms ke baare mein poochein, ya apne event ki tafseel batayein (event, tareekh aur mehmanon ki tadaad).",
         "ur": "السلام علیکم، {company} میں خوش آمدید! میں ورچوئل اسسٹنٹ ہوں۔ مینو، پیکج یا شرائط کے بارے میں پوچھیں، یا اپنی تقریب کی تفصیل بتائیں (تقریب، تاریخ اور مہمانوں کی تعداد)۔",
+    },
+    "welcome_body": {
+        "en": "Welcome to {company}! I'm the virtual assistant. Ask me about our menus, packages and terms, or tell me about your event (type, date and number of guests).",
+        "roman_ur": "{company} mein khush aamdeed! Main virtual assistant hoon. Menu, packages ya terms ke baare mein poochein, ya apne event ki tafseel batayein (event, tareekh aur mehmanon ki tadaad).",
+        "ur": "{company} میں خوش آمدید! میں ورچوئل اسسٹنٹ ہوں۔ مینو، پیکج یا شرائط کے بارے میں پوچھیں، یا اپنی تقریب کی تفصیل بتائیں (تقریب، تاریخ اور مہمانوں کی تعداد)۔",
+    },
+    "salaam_back": {
+        "en": "Wa alaikum assalam!",
+        "roman_ur": "Wa alaikum assalam!",
+        "ur": "وعلیکم السلام!",
+    },
+    "hello": {"en": "Hello!", "roman_ur": "Hello!", "ur": "ہیلو!"},
+    "doing_well": {
+        "en": "I'm doing well, thank you. Hope you are well too!",
+        "roman_ur": "Main theek hoon, shukriya. Aap kaise hain?",
+        "ur": "میں ٹھیک ہوں، شکریہ۔ آپ کیسے ہیں؟",
     },
     "thanks": {
         "en": "You're welcome! Message us any time.",
@@ -110,6 +127,30 @@ def _format_date(value: str) -> str:
         return date.fromisoformat(value).strftime("%d %B %Y").lstrip("0")
     except ValueError:
         return value
+
+
+_SALAAM = re.compile(r"\b(a?s+a?la+m|sala+m|slam|aoa|assalamu?alaikum)\b|السلام|سلام", re.IGNORECASE)
+_HOW_ARE_YOU = re.compile(
+    r"\b(k[iy]a\s+ha+l|ha+l\s+cha+l|ka[iy]?se\s+(ho|hain)|kaisay|kesay|kaisi\s+ho|how\s+(are|r)\s+(you|u)|how\s+do\s+you\s+do)\b"
+    r"|کیا\s*حال|کیسے\s*ہیں|کیسے\s*ہو",
+    re.IGNORECASE,
+)
+
+
+def greeting_reply(text: str, language: str, company: str) -> str:
+    """Answer a greeting the way a person would: return the salaam, answer "how are you",
+    then the welcome. "assalam o alaikum kya hal ha" -> "Wa alaikum assalam! Main theek hoon..." """
+    parts = []
+    if _SALAAM.search(text):
+        parts.append(say("salaam_back", language))
+    if _HOW_ARE_YOU.search(text):
+        if not parts:
+            parts.append(say("hello", language))
+        parts.append(say("doing_well", language))
+    if not parts:
+        return say("welcome", language, company=company)
+    parts.append(say("welcome_body", language, company=company))
+    return " ".join(parts)
 
 
 def say(key: str, language: str, **values) -> str:

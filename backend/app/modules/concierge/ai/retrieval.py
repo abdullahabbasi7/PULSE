@@ -41,6 +41,24 @@ _STOP = {
 }
 
 
+# Greetings and small talk. A message made only of these words ("hi", "salam", "kya hal hai")
+# has nothing to look up, and short strings like "hi" would otherwise match random passages
+# through shared letter groups.
+SMALL_TALK = {
+    "hi", "hii", "hello", "helo", "hey", "salam", "salaam", "slam", "assalam", "asalam", "aslam", "assalamualaikum",
+    "assalamu", "alaikum", "alaykum", "walaikum", "wa", "o", "u", "aoa", "kya", "kia", "hal", "haal", "chaal", "ha",
+    "he", "kaise", "kaisay", "kesay", "kese", "kaisi", "theek", "thik", "how", "r", "doing", "fine", "good", "morning",
+    "evening", "afternoon", "ok", "okay", "thanks", "thank", "shukriya", "ji", "jee", "g", "bhai", "sir", "sahib",
+    "dear", "there", "anyone", "team", "السلام", "علیکم", "سلام", "ہیلو", "کیا", "حال", "ہے", "آپ", "کیسے", "ہیں",
+    "جی", "شکریہ",
+}
+
+
+def has_content(text: str) -> bool:
+    """True when the message has at least one word worth searching for (not just a greeting)."""
+    return any(w.strip("،؟۔") not in SMALL_TALK for w in _clean(text).split())
+
+
 def _clean(text: str) -> str:
     words = re.findall(r"[\w؀-ۿ]+", normalise(text))
     return " ".join(w for w in words if w not in _STOP)

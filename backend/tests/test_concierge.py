@@ -61,10 +61,21 @@ def test_small_talk_matches_no_passage_and_gets_a_welcome(client, new_company):
     headers, _ = new_company()
     _load_kb(client, headers)
     # Weak matches (scores like 0.03) are below the relevance threshold, so none are shown.
-    assert client.post(f"{API}/knowledge/search", headers=headers, json={"question": "kya hal ha"}).json() == []
-    out = _say(client, headers, "kya hal ha")
+    for question in ("kya hal ha", "hi", "salam", "hello how are you"):
+        assert client.post(f"{API}/knowledge/search", headers=headers, json={"question": question}).json() == []
+    out = _say(client, headers, "assalam o alaikum kya hal ha")
     assert out["incoming"]["intent"] == "greeting"
+    assert out["reply"]["text"].startswith("Wa alaikum assalam! Main theek hoon")
     assert out["conversation"]["status"] == "bot"
+
+
+def test_greeting_reply_returns_salaam_and_answers_how_are_you():
+    from app.modules.concierge.ai.replies import greeting_reply
+
+    assert greeting_reply("hi", "en", "Royal").startswith("Hello and welcome to Royal")
+    assert greeting_reply("salam", "roman_ur", "Royal").startswith("Wa alaikum assalam! Royal mein khush aamdeed")
+    assert greeting_reply("hello how are you", "en", "Royal").startswith("Hello! I'm doing well")
+    assert greeting_reply("السلام علیکم، کیا حال ہے", "ur", "Royal").startswith("وعلیکم السلام! میں ٹھیک ہوں")
 
 
 def test_answers_from_knowledge_base_in_clients_language(client, new_company):

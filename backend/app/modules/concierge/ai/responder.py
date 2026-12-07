@@ -187,7 +187,7 @@ def respond(
     parts: list[str] = []
 
     if intent == "greeting" and confidence >= min_confidence:
-        parts.append(replies.say("welcome", language, company=company))
+        parts.append(replies.greeting_reply(text, language, company))
         if welcome_note:
             parts.append(welcome_note)
         d.reply = "\n\n".join(parts)
