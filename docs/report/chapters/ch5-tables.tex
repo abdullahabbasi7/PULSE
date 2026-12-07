@@ -1,0 +1,375 @@
+\subsection{Platform base}
+\begin{datatable}{Table \texttt{companies}}{tab:dd-companies}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+name & Company name & Text & -- & Y\\ \hline
+phone & Mobile number, international format & Text & -- & N\\ \hline
+address & Postal address & Text & -- & N\\ \hline
+city & City & Text & -- & N\\ \hline
+logo\_url & Company logo & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+timezone & IANA time zone of the company & Text & Asia/Karachi & Y\\ \hline
+status & pending, active, rejected or suspended & Text & pending & Y\\ \hline
+reviewed\_at & When it was reviewed & Timestamp & -- & N\\ \hline
+reviewed\_by & Who reviewed it & UUID & -- & N\\ \hline
+review\_note & Reason given with the decision & Text & -- & N\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{platform\_admins}}{tab:dd-platform-admins}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+email & Sign-in email & Text & -- & Y\\ \hline
+full\_name & Full name & Text & -- & Y\\ \hline
+password\_hash & Salted scrypt hash & Text & -- & Y\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{users}}{tab:dd-users}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+full\_name & Full name & Text & -- & Y\\ \hline
+email & Sign-in email & Text & -- & Y\\ \hline
+password\_hash & Salted scrypt hash & Text & -- & Y\\ \hline
+role & owner, manager, staff, driver or accounts & Text & -- & Y\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+phone & Mobile number, international format & Text & -- & N\\ \hline
+failed\_logins & Wrong passwords in a row & Integer & 0 & Y\\ \hline
+locked\_until & Sign-in locked until & Timestamp & -- & N\\ \hline
+password\_changed\_at & Tokens issued before this are refused & Timestamp & now() & Y\\ \hline
+avatar & Small profile photo (data URL) & Text & -- & N\\ \hline
+job\_title & Job title shown on the profile & Text & -- & N\\ \hline
+\end{datatable}
+
+\subsection{Module 1}
+\begin{datatable}{Table \texttt{clients}}{tab:dd-clients}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+name & Name & Text & -- & Y\\ \hline
+phone & Mobile number, international format & Text & -- & N\\ \hline
+email & Sign-in email & Text & -- & N\\ \hline
+address & Postal address & Text & -- & N\\ \hline
+notes & Notes & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{bookings}}{tab:dd-bookings}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+client\_id & Linked client & UUID & -- & Y\\ \hline
+event\_type & Wedding, mehndi, walima and so on & Text & -- & Y\\ \hline
+event\_date & Date of the event & Date & -- & Y\\ \hline
+start\_time & Event start time & Time & -- & N\\ \hline
+end\_time & Event end time & Time & -- & N\\ \hline
+venue & Event venue & Text & -- & Y\\ \hline
+guest\_count & Number of guests & Integer & -- & Y\\ \hline
+menu & Menu ordered & Text & -- & N\\ \hline
+package & Package ordered & Text & -- & N\\ \hline
+add\_ons & Extras such as stage or generator & Text & -- & N\\ \hline
+quoted\_amount & Price quoted to the client & Numeric & -- & N\\ \hline
+status & inquiry, quoted, confirmed, in progress, completed, cancelled & Text & inquiry & Y\\ \hline
+progress & scheduled to done (live board) & Text & scheduled & Y\\ \hline
+inquiry\_text & Original client message & Text & -- & N\\ \hline
+notes & Notes & Text & -- & N\\ \hline
+created\_by & User who created the row & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+updated\_at & When the row was last changed & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{booking\_history}}{tab:dd-booking-history}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+booking\_id & Linked booking & UUID & -- & Y\\ \hline
+actor\_id & User who did it & UUID & -- & N\\ \hline
+action & What was done & Text & -- & Y\\ \hline
+detail & Details of the change & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\subsection{Module 2}
+\begin{datatable}{Table \texttt{inventory\_items}}{tab:dd-inventory-items}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+name & Name & Text & -- & Y\\ \hline
+category & Item category & Text & -- & Y\\ \hline
+unit & Unit of count & Text & pcs & Y\\ \hline
+total\_quantity & Pieces owned & Integer & -- & Y\\ \hline
+min\_quantity & Alert level & Integer & 0 & Y\\ \hline
+condition\_note & Condition of the stock & Text & -- & N\\ \hline
+qr\_token & Random token printed in the QR label & Text & -- & Y\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{item\_movements}}{tab:dd-item-movements}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+item\_id & Inventory item & UUID & -- & Y\\ \hline
+booking\_id & Linked booking & UUID & -- & Y\\ \hline
+direction & in or out & Text & -- & Y\\ \hline
+quantity & Pieces moved & Integer & -- & Y\\ \hline
+damaged & Pieces returned broken & Integer & 0 & Y\\ \hline
+note & Note & Text & -- & N\\ \hline
+recorded\_by & User who recorded it & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\subsection{Module 3}
+\begin{datatable}{Table \texttt{staff\_members}}{tab:dd-staff-members}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+full\_name & Full name & Text & -- & Y\\ \hline
+designation & Job title in the workforce & Text & Staff & Y\\ \hline
+phone & Mobile number, international format & Text & -- & N\\ \hline
+daily\_wage & Wage for one day present & Numeric & 0 & Y\\ \hline
+user\_id & Linked user account & UUID & -- & N\\ \hline
+face\_consent & Consent to face check-in recorded & Boolean & false & Y\\ \hline
+face\_enrolled\_at & When the face was registered & Timestamp & -- & N\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{face\_embeddings}}{tab:dd-face-embeddings}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+staff\_id & Staff member & UUID & -- & Y\\ \hline
+embedding & 128-number SFace embedding & Binary & -- & Y\\ \hline
+quality & Consistency of the registration photos & Float & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{attendance\_logs}}{tab:dd-attendance-logs}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+staff\_id & Staff member & UUID & -- & Y\\ \hline
+kind & in or out & Text & -- & Y\\ \hline
+logged\_at & Time of the check & Timestamp & now() & Y\\ \hline
+booking\_id & Linked booking & UUID & -- & N\\ \hline
+site & Where the check was made & Text & -- & N\\ \hline
+method & face or manual & Text & -- & Y\\ \hline
+match\_score & Cosine similarity of the best match & Float & -- & N\\ \hline
+liveness\_score & Head-turn spread & Float & -- & N\\ \hline
+note & Note & Text & -- & N\\ \hline
+recorded\_by & User who recorded it & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\subsection{Module 4}
+\begin{datatable}{Table \texttt{concierge\_settings}}{tab:dd-concierge-settings}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+enabled & Concierge accepts messages & Boolean & true & Y\\ \hline
+auto\_reply & Assistant may reply by itself & Boolean & true & Y\\ \hline
+webhook\_key & Secret part of the webhook address & Text & -- & Y\\ \hline
+verify\_token & Token for Meta's webhook check & Text & -- & Y\\ \hline
+phone\_number\_id & WhatsApp phone number ID & Text & -- & N\\ \hline
+display\_phone & WhatsApp number shown to staff & Text & -- & N\\ \hline
+access\_token & WhatsApp access token (write-only) & Text & -- & N\\ \hline
+app\_secret & Secret for webhook signatures (write-only) & Text & -- & N\\ \hline
+welcome\_note & Extra line after the greeting & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+updated\_at & When the row was last changed & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{kb\_entries}}{tab:dd-kb-entries}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+kind & Type of row (see the CHECK constraint) & Text & -- & Y\\ \hline
+title & Title & Text & -- & Y\\ \hline
+body & Entry text & Text & -- & Y\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_by & User who created the row & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+updated\_at & When the row was last changed & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{kb\_passages}}{tab:dd-kb-passages}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+entry\_id & Ledger entry changed & UUID & -- & Y\\ \hline
+position & Order of the passage & Integer & -- & Y\\ \hline
+text & Text & Text & -- & Y\\ \hline
+embedding & 1,024-number vector (HNSW cosine index) & Vector & -- & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{conversations}}{tab:dd-conversations}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+channel & whatsapp or simulator & Text & whatsapp & Y\\ \hline
+client\_phone & Client mobile, international format & Text & -- & Y\\ \hline
+client\_name & Client's WhatsApp or record name & Text & -- & N\\ \hline
+client\_id & Linked client & UUID & -- & N\\ \hline
+status & bot, waiting, staff or closed & Text & bot & Y\\ \hline
+handoff\_reason & Why the chat went to staff & Text & -- & N\\ \hline
+assigned\_to & Staff member handling the chat & UUID & -- & N\\ \hline
+language & en, ur or roman-ur & Text & -- & N\\ \hline
+details & Event details collected so far & JSON & {} & Y\\ \hline
+opted\_out & Client sent STOP & Boolean & false & Y\\ \hline
+unread & Client messages not yet read & Integer & 0 & Y\\ \hline
+booking\_id & Linked booking & UUID & -- & N\\ \hline
+last\_message\_at & Last message in the chat & Timestamp & now() & Y\\ \hline
+last\_client\_message\_at & Last message from the client & Timestamp & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{conversation\_messages}}{tab:dd-conversation-messages}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+conversation\_id & Conversation the message belongs to & UUID & -- & Y\\ \hline
+direction & in or out & Text & -- & Y\\ \hline
+sender & client, assistant or staff & Text & -- & Y\\ \hline
+staff\_id & Staff member & UUID & -- & N\\ \hline
+text & Text & Text & -- & Y\\ \hline
+language & en, ur or roman-ur & Text & -- & N\\ \hline
+intent & Detected intent & Text & -- & N\\ \hline
+intent\_confidence & Confidence of the intent & Float & -- & N\\ \hline
+analysis & Alternatives, details, sources and hand-off & JSON & -- & N\\ \hline
+wa\_message\_id & WhatsApp message ID (drops repeats) & Text & -- & N\\ \hline
+delivery & received, sent, failed, simulated or not sent & Text & received & Y\\ \hline
+delivery\_error & Error from WhatsApp, if any & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\subsection{Module 5}
+\begin{datatable}{Table \texttt{finance\_settings}}{tab:dd-finance-settings}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+currency & ISO 4217 currency code & Text & -- & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{ledger\_entries}}{tab:dd-ledger-entries}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+entry\_date & Date of the payment & Date & -- & Y\\ \hline
+kind & Entry type, for example fuel or wage & Text & -- & Y\\ \hline
+direction & in or out & Text & -- & Y\\ \hline
+amount & Amount in the company's currency & Numeric & -- & Y\\ \hline
+method & How it was recorded or paid & Text & cash & Y\\ \hline
+reference & Cheque or transfer reference & Text & -- & N\\ \hline
+description & Free-text description & Text & -- & N\\ \hline
+booking\_id & Linked booking & UUID & -- & N\\ \hline
+client\_id & Linked client & UUID & -- & N\\ \hline
+staff\_id & Staff member & UUID & -- & N\\ \hline
+party\_name & Supplier or other party & Text & -- & N\\ \hline
+receipt\_id & Receipt photo & UUID & -- & N\\ \hline
+ocr\_used & Receipt reader filled the form & Boolean & false & Y\\ \hline
+status & pending, posted, rejected or void & Text & posted & Y\\ \hline
+submitted\_by & User who entered or claimed it & UUID & -- & Y\\ \hline
+reviewed\_by & Who reviewed it & UUID & -- & N\\ \hline
+reviewed\_at & When it was reviewed & Timestamp & -- & N\\ \hline
+review\_note & Reason given with the decision & Text & -- & N\\ \hline
+void\_reason & Why the entry was voided & Text & -- & N\\ \hline
+anomaly\_score & Isolation Forest score & Float & -- & N\\ \hline
+anomaly\_reasons & Plain reasons for the flag & JSON & [] & Y\\ \hline
+anomaly\_status & none, flagged, cleared or confirmed & Text & none & Y\\ \hline
+anomaly\_reviewed\_by & User who reviewed the flag & UUID & -- & N\\ \hline
+anomaly\_reviewed\_at & When the flag was reviewed & Timestamp & -- & N\\ \hline
+anomaly\_note & Reviewer's note on the flag & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+updated\_at & When the row was last changed & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{ledger\_history}}{tab:dd-ledger-history}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+entry\_id & Ledger entry changed & UUID & -- & Y\\ \hline
+actor\_id & User who did it & UUID & -- & N\\ \hline
+action & What was done & Text & -- & Y\\ \hline
+detail & Details of the change & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{ledger\_receipts}}{tab:dd-ledger-receipts}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+image & Image bytes (JPEG, no EXIF) & Binary & -- & Y\\ \hline
+ocr & What the receipt reader found & JSON & -- & N\\ \hline
+uploaded\_by & User who uploaded it & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\subsection{Module 6}
+\begin{datatable}{Table \texttt{fleet\_vehicles}}{tab:dd-fleet-vehicles}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+name & Name & Text & -- & Y\\ \hline
+plate\_number & Registration number & Text & -- & Y\\ \hline
+kind & Type of row (see the CHECK constraint) & Text & van & Y\\ \hline
+capacity\_kg & Load capacity & Integer & -- & N\\ \hline
+default\_driver\_id & Usual driver & UUID & -- & N\\ \hline
+tracker\_key & Secret key of a fitted tracker & Text & -- & N\\ \hline
+notes & Notes & Text & -- & N\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{fleet\_places}}{tab:dd-fleet-places}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+name & Name & Text & -- & Y\\ \hline
+kind & Type of row (see the CHECK constraint) & Text & venue & Y\\ \hline
+address & Postal address & Text & -- & N\\ \hline
+lat & Latitude & Float & -- & Y\\ \hline
+lng & Longitude & Float & -- & Y\\ \hline
+is\_active & Row is in use & Boolean & true & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{fleet\_trips}}{tab:dd-fleet-trips}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+vehicle\_id & Vehicle & UUID & -- & Y\\ \hline
+driver\_id & Driver (user with the driver role) & UUID & -- & Y\\ \hline
+start\_place\_id & Where the trip starts & UUID & -- & Y\\ \hline
+trip\_date & Date of the trip & Date & -- & Y\\ \hline
+planned\_start & Planned departure & Timestamp & -- & Y\\ \hline
+status & planned, in progress, completed or cancelled & Text & planned & Y\\ \hline
+started\_at & When the trip started & Timestamp & -- & N\\ \hline
+ended\_at & When the trip ended & Timestamp & -- & N\\ \hline
+cancel\_reason & Why the trip was cancelled & Text & -- & N\\ \hline
+planned\_minutes & Planned driving time & Integer & -- & N\\ \hline
+planned\_km & Planned distance & Float & -- & N\\ \hline
+from\_plan & Created from an approved route plan & Boolean & false & Y\\ \hline
+notes & Notes & Text & -- & N\\ \hline
+created\_by & User who created the row & UUID & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{fleet\_stops}}{tab:dd-fleet-stops}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+trip\_id & Trip & UUID & -- & Y\\ \hline
+seq & Stop number in the trip & Integer & -- & Y\\ \hline
+place\_id & Place visited & UUID & -- & Y\\ \hline
+booking\_id & Linked booking & UUID & -- & N\\ \hline
+purpose & deliver, pickup, setup, collect, other & Text & deliver & Y\\ \hline
+load\_kg & Load for this stop & Integer & 0 & Y\\ \hline
+window\_start & Earliest arrival allowed & Timestamp & -- & N\\ \hline
+window\_end & Latest arrival allowed & Timestamp & -- & N\\ \hline
+service\_minutes & Minutes needed on site & Integer & 15 & Y\\ \hline
+planned\_arrival & Arrival planned when saved & Timestamp & -- & N\\ \hline
+eta & Latest arrival estimate & Timestamp & -- & N\\ \hline
+arrived\_at & Actual arrival time & Timestamp & -- & N\\ \hline
+departed\_at & When the vehicle left the stop & Timestamp & -- & N\\ \hline
+status & pending, arrived, done or skipped & Text & pending & Y\\ \hline
+note & Note & Text & -- & N\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
+\begin{datatable}{Table \texttt{fleet\_positions}}{tab:dd-fleet-positions}
+id & Primary key (random UUID) & UUID & -- & Y\\ \hline
+company\_id & Company the row belongs to (row-level security) & UUID & -- & Y\\ \hline
+vehicle\_id & Vehicle & UUID & -- & Y\\ \hline
+trip\_id & Trip & UUID & -- & N\\ \hline
+driver\_id & Driver (user with the driver role) & UUID & -- & N\\ \hline
+lat & Latitude & Float & -- & Y\\ \hline
+lng & Longitude & Float & -- & Y\\ \hline
+accuracy\_m & GPS accuracy in metres & Float & -- & N\\ \hline
+speed\_kmh & Speed & Float & -- & N\\ \hline
+heading & Direction of travel in degrees & Float & -- & N\\ \hline
+source & phone, tracker or simulator & Text & -- & Y\\ \hline
+recorded\_at & Time the fix was taken & Timestamp & -- & Y\\ \hline
+created\_at & When the row was created & Timestamp & now() & Y\\ \hline
+\end{datatable}
+
