@@ -88,7 +88,21 @@ function ModuleCard({ module, glaze }) {
   )
 }
 
-function SetupChecklist({ company, teamSize, bookings }) {
+// A step links to its page only when this role may open that page. Otherwise the
+// route guard would bounce the user straight back to the dashboard (e.g. a manager
+// clicking "Open settings", which is owner-only).
+function StepRow({ to, children }) {
+  const cls = '-mx-3 flex items-start gap-4 rounded-xl px-3 py-3'
+  if (!to) return <div className={cls}>{children}</div>
+  return (
+    <Link to={to} className={`group ${cls} transition-colors hover:bg-ink-50`}>
+      {children}
+    </Link>
+  )
+}
+
+function SetupChecklist({ role, company, teamSize, bookings }) {
+  const can = (path) => rolesFor(path).includes(role)
   const steps = [
     {
       title: 'Complete your company details',
@@ -127,7 +141,7 @@ function SetupChecklist({ company, teamSize, bookings }) {
       <ol className="space-y-1">
         {steps.map((step, index) => (
           <li key={step.title}>
-            <Link to={step.to} className="group -mx-3 flex items-start gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-ink-50">
+            <StepRow to={can(step.to) ? step.to : null}>
               <span
                 className={`tabular mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
                   step.done ? 'bg-kashi-500 text-white' : 'bg-white text-ink-500 ring-1 ring-inset ring-ink-300'
@@ -141,11 +155,15 @@ function SetupChecklist({ company, teamSize, bookings }) {
                 </span>
                 <span className="mt-0.5 block text-sm text-ink-500">{step.text}</span>
               </span>
-              <span className="hidden shrink-0 items-center gap-1 self-center text-sm font-medium text-brand-700 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
-                {step.action}
-                <Icon name="chevronRight" className="h-4 w-4" />
-              </span>
-            </Link>
+              {can(step.to) ? (
+                <span className="hidden shrink-0 items-center gap-1 self-center text-sm font-medium text-brand-700 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
+                  {step.action}
+                  <Icon name="chevronRight" className="h-4 w-4" />
+                </span>
+              ) : (
+                !step.done && <span className="hidden shrink-0 self-center text-xs font-medium text-ink-400 sm:block">Owner only</span>
+              )}
+            </StepRow>
           </li>
         ))}
       </ol>
@@ -227,6 +245,8 @@ export function DashboardPage() {
   const [bookingCount, setBookingCount] = useState(0)
   const firstName = user.full_name.split(' ')[0]
   const modules = Object.values(MODULES).filter((module) => rolesFor(module.path).includes(user.role))
+  // Every module in the registry ships with its AI feature, so the badge counts them all (M1-M6).
+  const liveCount = Object.values(MODULES).filter((module) => module.ai).length
 
   useEffect(() => {
     if (!canSeeTeam) return
@@ -249,7 +269,7 @@ export function DashboardPage() {
             Your modules
           </h2>
           <Badge tone="brand" dot>
-            3 AI modules live
+            {liveCount} AI modules live
           </Badge>
         </div>
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -263,7 +283,7 @@ export function DashboardPage() {
 
       {canSeeTeam && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <SetupChecklist company={company} teamSize={teamSize ?? 0} bookings={bookingCount} />
+          <SetupChecklist role={user.role} company={company} teamSize={teamSize ?? 0} bookings={bookingCount} />
           <WorkspaceFacts company={company} teamSize={teamSize} role={user.role} />
         </div>
       )}
