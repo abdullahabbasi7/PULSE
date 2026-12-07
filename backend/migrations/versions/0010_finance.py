@@ -1,7 +1,7 @@
 """M5 Financial Ledger with OCR & Anomaly Detection.
 
-Revision ID: 0009_finance
-Revises: 0008_user_profiles
+Revision ID: 0010_finance
+Revises: 0009_concierge
 Create Date: 2026-12-07
 
 * finance_settings: one row per company with its currency (ISO 4217 code).
@@ -13,14 +13,13 @@ Create Date: 2026-12-07
 The app role may not DELETE entries or history, and may not UPDATE history, so the
 audit trail cannot be rewritten even through a bug in the API.
 
-M4, M5 and M6 each add a migration after 0008, so the tree has several heads until
-they are merged; run `alembic upgrade heads`.
+Follows M4's 0009_concierge. M6 branches from 0008, so run `alembic upgrade heads`.
 """
 
 from alembic import op
 
-revision = "0009_finance"
-down_revision = "0008_user_profiles"
+revision = "0010_finance"
+down_revision = "0009_concierge"
 branch_labels = None
 depends_on = None
 
