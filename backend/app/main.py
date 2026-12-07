@@ -13,6 +13,7 @@ from app.modules.concierge import routes as concierge
 from app.modules.concierge.service import get_intents as concierge_intents
 from app.modules.finance import routes as finance
 from app.modules.inventory import routes as inventory
+from app.modules.fleet import routes as fleet  # M6: its ETA model loads on first use (trains in under a second)
 
 
 @asynccontextmanager
@@ -55,6 +56,7 @@ api.include_router(platform.router)  # PULSE team: approves companies
 api.include_router(bookings.router)  # M1, Abdullah
 api.include_router(inventory.router)  # M2, Amna
 api.include_router(attendance.router)  # M3, Atiqa
+api.include_router(fleet.router)  # M6, Atiqa
 api.include_router(concierge.router)  # M4, Abdullah
 api.include_router(concierge.webhook_router)  # M4 WhatsApp webhook (public, signed)
 api.include_router(finance.router)  # M5, Amna

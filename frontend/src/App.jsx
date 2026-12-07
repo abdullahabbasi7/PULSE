@@ -14,6 +14,7 @@ import { PlatformApp } from './platform/PlatformApp.jsx' // PULSE team only
 import { BookingsPage } from './modules/bookings/BookingsPage.jsx' // M1 · Abdullah
 import { InventoryPage } from './modules/inventory/InventoryPage.jsx' // M2 · Amna
 import { AttendancePage } from './modules/attendance/AttendancePage.jsx' // M3 · Atiqa
+import { FleetPage } from './modules/fleet/FleetPage.jsx' // M6 · Atiqa
 import { ConciergePage } from './modules/concierge/ConciergePage.jsx' // M4 · Abdullah
 import { FinancePage } from './modules/finance/FinancePage.jsx' // M5 · Amna
 
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/bookings/*" element={guarded('/bookings', <BookingsPage />)} />
         <Route path="/inventory/*" element={guarded('/inventory', <InventoryPage />)} />
         <Route path="/staff/*" element={guarded('/staff', <AttendancePage />)} />
+        <Route path="/fleet" element={guarded('/fleet', <FleetPage />)} />
         <Route path="/concierge" element={guarded('/concierge', <ConciergePage />)} />
         <Route path="/finance/*" element={guarded('/finance', <FinancePage />)} />
         <Route path="/team" element={guarded('/team', <TeamPage />)} />

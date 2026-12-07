@@ -12,7 +12,7 @@ export default defineConfig({
     // Lets the dev server answer on a GitHub Codespaces address.
     allowedHosts: ['.app.github.dev'],
     proxy: {
-      '/api': { target: apiTarget, changeOrigin: true },
+      '/api': { target: apiTarget, changeOrigin: true, ws: true }, // ws: M6 live map and driver location
     },
   },
 })
