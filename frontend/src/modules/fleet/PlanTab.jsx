@@ -6,7 +6,7 @@ import { api, errorText } from '../../lib/api.js'
 import { useApi, query } from '../../lib/useApi.js'
 import { addDays, clockTime } from '../../lib/format.js'
 import { MapView, routeColour } from './MapView.jsx'
-import { BLANK_STOP, StopsEditor, stopBody, windowProblem } from './StopsEditor.jsx'
+import { BLANK_STOP, StopsEditor, stopBody, timeLabel, windowProblem } from './StopsEditor.jsx'
 
 function minus(hhmm, minutes) {
   const [h, m] = hhmm.split(':').map(Number)
@@ -29,6 +29,12 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
   const depotId = form.depot_place_id || depots[0]?.id || ''
   const vehicleIds = chosen ?? (vehicles.data || []).map((v) => v.id)
   const placeById = useMemo(() => Object.fromEntries((places.data || []).map((p) => [p.id, p])), [places.data])
+  // Warn when a stop's window closes before the vehicles even leave, and suggest leaving an
+  // hour before the earliest window (time to load and drive).
+  const timed = stops.map((stop, index) => ({ stop, index })).filter(({ stop }) => stop.window_end)
+  const tooLate = timed.find(({ stop }) => stop.window_end <= form.start_time)
+  const earliest = timed.map(({ stop }) => stop.window_start || stop.window_end).sort()[0]
+  const suggestedStart = earliest ? minus(earliest, 60) : form.start_time
   const plannedCount = plan ? plan.routes.filter((r) => r.stops.length).length : 0
   // The biggest load one vehicle can carry (only when every chosen vehicle has a capacity set).
   const chosenVehicles = (vehicles.data || []).filter((v) => vehicleIds.includes(v.id))
@@ -134,6 +140,15 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
           <Field id="pl_time" type="time" label="Vehicles leave at" value={form.start_time} onChange={set('start_time')} />
           <SelectField id="pl_depot" label="From depot" options={depots.length ? depots.map((p) => ({ value: p.id, label: p.name })) : [{ value: '', label: 'Add a depot first' }]} value={depotId} onChange={set('depot_place_id')} />
         </div>
+        {tooLate && (
+          <p className="mt-2 text-sm text-saffron-800">
+            Stop {tooLate.index + 1} must be reached by {timeLabel(tooLate.stop.window_end).replace(/ \(.*\)$/, '')}, but the vehicles leave at{' '}
+            {timeLabel(form.start_time).replace(/ \(.*\)$/, '')}.{' '}
+            <button type="button" className="font-semibold underline" onClick={() => { setForm({ ...form, start_time: suggestedStart }); setPlan(null) }}>
+              Leave at {timeLabel(suggestedStart).replace(/ \(.*\)$/, '')}
+            </button>
+          </p>
+        )}
         <fieldset className="mt-4">
           <legend className="mb-1.5 text-sm font-medium text-ink-700">Vehicles</legend>
           <div className="flex flex-wrap gap-2">
@@ -176,7 +191,14 @@ export function PlanTab({ tz, today, vehicles, places, drivers, onApproved }) {
           <Card
             title="Planner vs first come, first served"
             description="Nothing is saved until you approve. You can change drivers before approving."
-            actions={<Badge tone={plan.saving_pct > 0 ? 'success' : 'neutral'}>{plan.saving_pct > 0 ? `${plan.saving_pct}% less driving` : 'Same driving'}</Badge>}
+            actions={
+              // Less driving only counts if the planner fitted at least as many stops as first come.
+              plan.optimised.stops_unassigned > plan.baseline.stops_unassigned ? (
+                <Badge tone="warning">Not comparable: {plan.optimised.stops_unassigned} stop{plan.optimised.stops_unassigned === 1 ? '' : 's'} not fitted</Badge>
+              ) : (
+                <Badge tone={plan.saving_pct > 0 ? 'success' : 'neutral'}>{plan.saving_pct > 0 ? `${plan.saving_pct}% less driving` : 'Same driving'}</Badge>
+              )
+            }
           >
             <table className="mb-4 w-full text-sm">
               <thead className="text-left text-xs text-ink-500">
