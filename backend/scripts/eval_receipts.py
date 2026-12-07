@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from app.modules.finance.ai.receipt import ReceiptReader, generate_receipt, train
+from app.modules.finance.ai.receipt import generate_receipt, train
 
 
 def render(rows, rng: random.Random) -> np.ndarray:
