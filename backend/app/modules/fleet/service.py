@@ -184,8 +184,9 @@ def trip_out(session: Session, trip: Trip, stops: list[Stop] | None = None) -> T
         )
         for s in stops
     ]
+    zone = company_zone(session, trip.company_id)
     warnings = [
-        f"Stop {s.seq} ({s.place_name}) is planned for {s.planned_arrival.astimezone(trip.planned_start.tzinfo):%H:%M}, "
+        f"Stop {s.seq} ({s.place_name}) is planned for {s.planned_arrival.astimezone(zone):%H:%M}, "
         f"after its window closes."
         for s in out_stops
         if trip.status == "planned" and s.window_end and s.planned_arrival and s.planned_arrival > s.window_end
@@ -287,7 +288,7 @@ def refresh_etas(session: Session, trip: Trip, position: Position | None) -> Non
         last_place = session.get(Place, done[-1].place_id if done else trip.start_place_id)
         here = (last_place.lat, last_place.lng)
     eta_model = get_eta_model()
-    zone = trip.planned_start.tzinfo or timezone.utc
+    zone = company_zone(session, trip.company_id)
     clock = max(now, trip.started_at or now)
     for s in remaining:
         place = places[s.place_id]
@@ -368,7 +369,7 @@ def trip_alerts(session: Session, trip: Trip, view: TripOut | None = None, now: 
     now = now or utcnow()
     view = view or trip_out(session, trip)
     base = {"trip_id": trip.id, "vehicle_name": view.vehicle_name, "driver_name": view.driver_name}
-    zone = trip.planned_start.tzinfo
+    zone = company_zone(session, trip.company_id)
     alerts: list[Alert] = []
     if trip.status == "planned" and now > trip.planned_start + LATE_DEPARTURE and now - trip.planned_start < timedelta(hours=12):
         late_by = int((now - trip.planned_start).total_seconds() // 60)

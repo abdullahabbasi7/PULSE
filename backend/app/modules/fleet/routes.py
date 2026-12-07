@@ -6,6 +6,7 @@ import secrets
 import time as clock
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.concurrency import run_in_threadpool
@@ -349,10 +350,8 @@ async def tracker(request: Request) -> str:
     """
     params = dict(request.query_params)
     if request.method == "POST":
-        try:
-            params |= {k: str(v) for k, v in (await request.form()).items()}
-        except Exception:
-            pass
+        body = (await request.body()).decode("utf-8", "replace")
+        params |= dict(parse_qsl(body))  # form-encoded body (some trackers post their fields)
     key, fix = _tracker_fix(params)
 
     def work() -> tuple[uuid.UUID, dict]:
