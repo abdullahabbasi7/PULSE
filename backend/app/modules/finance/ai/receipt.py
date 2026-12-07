@@ -31,6 +31,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 
 MODEL_FILE = "receipt_total_ranker.joblib"
+MODEL_VERSION = 2  # 2: trained with bank/wallet transfer slips; bump to retrain saved models
 MAX_UPLOAD_BYTES = 6 * 1024 * 1024
 MAX_SIDE = 1600
 
@@ -138,8 +139,13 @@ def _squash(text: str) -> str:
     return re.sub(r"[\s_:.\-]+", "", text.lower())
 
 
-TOTAL_WORDS = ("total", "amountdue", "balancedue", "payable", "netamount", "billamount", "topay", "amountpayable", "کل")
-STRONG_TOTAL = ("grandtotal", "nettotal", "totaldue", "totalamount", "netpayable", "totalpayable", "billtotal", "amountdue")
+# Bank and wallet transfer slips (Raast, IBFT, JazzCash, Easypaisa) label the amount
+# "Amount sent", "Amount transferred" or "You paid" instead of "Total".
+TRANSFER_WORDS = ("amountsent", "amounttransferred", "transferamount", "transferredamount", "youpaid", "youhavepaid",
+                  "amountpaid", "paidamount", "youreceived", "amountreceived", "youhavesent", "yousent")
+TOTAL_WORDS = ("total", "amountdue", "balancedue", "payable", "netamount", "billamount", "topay", "amountpayable", "کل") + TRANSFER_WORDS
+STRONG_TOTAL = ("grandtotal", "nettotal", "totaldue", "totalamount", "netpayable", "totalpayable", "billtotal",
+                "amountdue") + TRANSFER_WORDS
 NOT_TOTAL = ("subtotal", "sub-total", "beforetax", "itemstotal", "tax", "gst", "vat", "discount", "cash", "change",
              "tendered", "received", "paid", "card", "tip", "service", "qty", "quantity", "items", "rate", "tel",
              "phone", "ntn", "strn", "inv", "invoice", "bill#", "billno", "receipt", "token", "table", "cashier",
@@ -164,9 +170,27 @@ _NUMBER = re.compile(r"(?<![\w/])(\d{1,3}(?:[,\s]\d{3})+(?:\.\d{1,3})?|\d+(?:\.\
 _CURRENCY_TOKEN = re.compile(r"(rs\.?|pkr|aed|usd|gbp|eur|inr|sar|qar|kwd|[$£€₹])", re.I)
 
 
+# Lines whose number is an identifier, never money: "Transaction Ref No. 497618",
+# "Account 0123...", "IBAN PK..", "Txn ID", "Order # 5512", "Tel 051...", "CNIC ...".
+_ID_LINE = re.compile(
+    r"\b(ref|reference|txn|trx|tid|rrn|stan|iban|cnic|ntn|strn|auth|approval)\b|ref\.?\s*(no|#|num)|"
+    r"(transaction|trans|txn|trx|order|invoice|receipt|bill|card|account|acc|a/c|customer|tracking|terminal|merchant|"
+    r"voucher|token|consumer)\s*(id|no\b|no\.|#|number|num)|\baccount\b|\ba/c\b|\bmobile\b|\bphone\b|\btel\b|\bid\s*[:#]",
+    re.I,
+)
+_ID_SQUASHED = ("refno", "transactionref", "transactionid", "txnid", "trxid", "referenceno", "accountno", "accountnumber",
+                "iban", "cnic", "orderid", "orderno", "invoiceno", "receiptno", "billno", "trackingid", "rrn", "stan")
+
+
+def is_id_line(text: str) -> bool:
+    sq = _squash(text)
+    return bool(_ID_LINE.search(text)) or any(w in sq for w in _ID_SQUASHED)
+
+
 def fix_digits(text: str) -> str:
     """OCR often reads 0 as the letter O inside numbers ("3,8O1.80")."""
-    return re.sub(r"(?<=[\d,.])[Oo]|[Oo](?=[\d,.]\d)", "0", text)
+    # ...but not the O of a word right after a number: "19Oct2026" stays October.
+    return re.sub(r"(?<=[\d,.])[Oo](?![A-Za-z]{2})|[Oo](?=[\d,.]\d)", "0", text)
 
 
 def amounts_in(text: str) -> list[float]:
@@ -174,6 +198,8 @@ def amounts_in(text: str) -> list[float]:
     cleaned = re.sub(r"/-", "", fix_digits(text))
     cleaned = re.sub(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}", " ", cleaned)  # dates
     cleaned = re.sub(r"\d{1,2}:\d{2}(:\d{2})?", " ", cleaned)  # times
+    cleaned = re.sub(r"\d{1,2}\s?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s?\d{2,4}", " ", cleaned, flags=re.I)  # 27 Nov 2026
+    cleaned = re.sub(r"\*+\s*\d+", " ", cleaned)  # masked account or card numbers: PK****5001
     cleaned = _CURRENCY_TOKEN.sub(" ", cleaned)
     values = []
     for m in _NUMBER.finditer(cleaned):
@@ -234,10 +260,37 @@ def find_currency(rows: list[Row]) -> str | None:
 
 
 _NOT_VENDOR = re.compile(r"(date|time|tel|phone|ph[:#]|mob|ntn|strn|invoice|receipt|bill|cash memo|welcome|www|@|address|"
-                         r"\d{4,})", re.I)
+                         r"successful|success|completed|transaction|transfer|amount\s*sent|\d{4,})", re.I)
+
+
+_PAYEE_LABEL = re.compile(r"^(sending\s*to|sent\s*to|paid\s*to|transferred\s*to|transfer\s*to|to|beneficiary(\s*name)?|"
+                          r"recipient(\s*name)?|payee(\s*name)?|receiver(\s*name)?|account\s*title|merchant(\s*name)?)\s*[:\-]?\s*", re.I)
+_STATUS = re.compile(r"(successful|success|completed|complete|approved|transaction|transfer|amount\s*sent|payment\s*sent)", re.I)
+
+
+def _spaced(text: str) -> str:
+    """The OCR model drops spaces in names: "HassanMasood" -> "Hassan Masood"."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)
+
+
+def find_payee(rows: list[Row]) -> str | None:
+    """On a transfer slip the other party is the line after "Sending to" / "Beneficiary"."""
+    for i, row in enumerate(rows):
+        spaced = _spaced(row.text).strip()
+        m = _PAYEE_LABEL.match(spaced)
+        if not m or (m.group(1).lower() == "to" and not spaced[m.end(1):m.end(1) + 1] in (":", "-")):
+            continue
+        rest = spaced[m.end():].strip()
+        for text in [rest] + [r.text for r in rows[i + 1:i + 3]]:
+            text = _spaced(text).strip(" *-:")
+            if len(re.findall(r"[^\W\d_]", text)) >= 3 and "*" not in text and not amounts_in(text) and not _STATUS.search(text):
+                return re.sub(r"\s+", " ", text)[:120]
+    return None
 
 
 def find_vendor(rows: list[Row]) -> str | None:
+    if payee := find_payee(rows):
+        return payee
     for row in rows[:5]:
         text = row.text.strip(" *-=#")
         if len(re.findall(r"[^\W\d_]", text)) >= 3 and not _NOT_VENDOR.search(text) and not amounts_in(text):
@@ -266,7 +319,7 @@ class Candidate:
 
 
 def candidates(rows: list[Row]) -> list[Candidate]:
-    found = [(i, v) for i, r in enumerate(rows) for v in amounts_in(r.text)]
+    found = [(i, v) for i, r in enumerate(rows) if not is_id_line(r.text) for v in amounts_in(r.text)]
     if not found:
         return []
     top = max(v for _, v in found)
@@ -319,7 +372,12 @@ class ReceiptReader:
             return None, 0.0
         probs = self.model.predict_proba(np.array([c.features for c in cands]))[:, 1]
         best = int(np.argmax(probs))
-        return cands[best].value, float(probs[best])
+        f = dict(zip(FEATURES, cands[best].features))
+        confidence = float(probs[best])
+        # Nothing on or above the line says this is the amount, and no currency is shown: be modest.
+        if not (f["total_word"] or f["strong_total"] or f["label_above"] or f["currency_on_line"]):
+            confidence = min(confidence, 0.5)
+        return cands[best].value, confidence
 
     def extract(self, rows: list[Row]) -> ReceiptFields:
         total, confidence = self.pick_total(rows)
@@ -334,7 +392,7 @@ class ReceiptReader:
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump({"model": self.model, "metrics": self.metrics}, path)
+        joblib.dump({"version": MODEL_VERSION, "model": self.model, "metrics": self.metrics}, path)
 
     @classmethod
     def load(cls, path: Path) -> ReceiptReader | None:
@@ -342,6 +400,8 @@ class ReceiptReader:
             return None
         try:
             data = joblib.load(path)
+            if data.get("version") != MODEL_VERSION:
+                return None  # trained on older data: retrain
             return cls(data["model"], data["metrics"])
         except Exception:
             return None
@@ -369,8 +429,41 @@ def _money(value: float, style: dict, symbol: bool) -> str:
     return text + ("/-" if style["slash"] else "")
 
 
+PAYEES = ("Hassan Masood", "Ayesha Khan", "Bilal Traders", "Usman Ali", "Fresh Farm Dairy", "Zainab Catering Supplies",
+          "Imran Tent Service", "Sana Flowers")
+
+
+def generate_transfer(rng: random.Random) -> tuple[list[Row], dict]:
+    """A bank or wallet transfer slip (Raast, IBFT, JazzCash): the amount sits under "Amount sent" and the
+    slip is full of other numbers that are not money (reference, masked accounts, fee 0)."""
+    amount = float(rng.choice([rng.randint(1, 99) * 10, rng.randint(1, 500) * 100, rng.randint(1000, 250000)]))
+    payee = rng.choice(PAYEES)
+    day = date(2026, rng.randint(1, 12), rng.randint(1, 28))
+    money = rng.choice([f"PKR {amount:,.0f}", f"Rs. {amount:,.0f}", f"PKR{amount:,.0f}", f"Rs {amount:,.2f}"])
+    lines = [[rng.choice(["Transaction Successful", "Payment Successful", "Transfer Successful", "Money sent"])],
+             [rng.choice(["Amount sent", "Amount Transferred", "You paid", "Transfer Amount"])], [money],
+             [f"{day:%d %b %Y} {rng.randint(1, 12)}:{rng.randint(10, 59)} PM"],
+             [rng.choice(["Sending from", "From"])], ["MUHAMMAD ALI - ASAAN ACCOUNT"], [f"PK{'*' * rng.randint(6, 18)}{rng.randint(1000, 9999)}"],
+             [rng.choice(["Sending to", "Beneficiary", "Paid to", "To:"])], [payee], [f"PK{'*' * rng.randint(6, 18)}{rng.randint(1000, 9999)}"],
+             [rng.choice(["NayaPay", "JazzCash", "Easypaisa", "Meezan Bank", "HBL"])], ["Purpose", "OTHERS"],
+             ["Transaction Fee", rng.choice(["PKR 0", "PKR 0.00", "Rs. 0"])],
+             [rng.choice(["Transaction Ref No.", "Transaction ID", "Ref No", "RRN", "STAN"]), str(rng.randint(100000, 999999999))]]
+    if rng.random() < 0.4:
+        lines.append(["Account Number", str(rng.randint(10**9, 10**12))])
+    rows = []
+    n = len(lines)
+    for i, tokens in enumerate(lines):
+        if rng.random() < 0.6:
+            tokens = [t.replace(" ", "") for t in tokens]
+        height = 1.5 if i == 2 else 1.0
+        rows.append(Row(tokens, i / (n - 1), height * rng.uniform(0.9, 1.1)))
+    return rows, {"total": amount, "date": day, "vendor": payee}
+
+
 def generate_receipt(rng: random.Random) -> tuple[list[Row], dict]:
     """One generated receipt as OCR lines, with its true total, date and vendor."""
+    if rng.random() < 0.12:
+        return generate_transfer(rng)
     dp = rng.choice([0, 0, 2, 2, 3])
     style = {"dp": dp, "commas": rng.random() < 0.8, "prefix": rng.random() < 0.7, "slash": dp == 0 and rng.random() < 0.15,
              "symbol": rng.choice(["Rs.", "Rs ", "PKR ", "AED ", "$", "£", "€", "SAR ", ""])}

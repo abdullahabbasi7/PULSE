@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.core.platform_admin import owner_engine
 from app.modules.finance.ai.anomaly import Rec, features, rule_hits
-from app.modules.finance.ai.receipt import Row, amounts_in, find_date
+from app.modules.finance.ai.receipt import Row, amounts_in, find_date, find_vendor, train
 from tests.test_attendance import _staff
 from tests.test_bookings import _booking
 
@@ -157,6 +157,20 @@ def test_receipt_text_rules():
     assert amounts_in("Bill Total 3,8O1.80") == [3801.8]
     assert find_date([Row(["Date:03/12/2026Inv#4471"], 0, 1)]) == date(2026, 12, 3)
     assert find_date([Row(["18-May-26 7:36 PM"], 0, 1)]) == date(2026, 5, 18)
+
+
+def test_transfer_slip_amount_is_not_the_reference_number():
+    """A Raast transfer slip as the OCR model read it (names changed). The reference number
+    497618 is not money; the amount is the PKR 500 under "Amount sent", sent to the payee."""
+    lines = [["TransactionSuccessful"], ["Amountsent"], ["PKR500"], ["27Nov202611:08PM"], ["Sending from"],
+             ["ALIRAZA"], ["ALI-ASAANACCOUNT"], ["PK*******5001"], ["Sendingto"], ["SaraMalik"], ["Raast"], ["NayaPay"],
+             ["Purpose", "OTHERS"], ["Transaction Fee", "PKRO"], ["Transaction Ref No.", "497618"]]
+    rows = [Row(t, i / (len(lines) - 1), 1.5 if i == 2 else 1.0) for i, t in enumerate(lines)]
+    fields = train(n_train=600, n_test=10).extract(rows)
+    assert fields.total == 500 and fields.confidence > 0.6
+    assert fields.date == date(2026, 11, 27) and fields.currency == "PKR"
+    assert find_vendor(rows) == "Sara Malik"  # the payee, not "Transaction Successful"
+    assert amounts_in("PK*******5001") == [] and amounts_in("27 Nov 2026 11:08 PM") == []
 
 
 def _receipt_photo() -> str:
