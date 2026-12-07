@@ -226,7 +226,8 @@ def _score(session: Session, entry: LedgerEntry, names: _Names | None = None) ->
         received = _received(session, [booking.id]).get(booking.id, ZERO)
         if entry.status != "posted":
             received += entry.amount
-        overpaid = float(received / booking.quoted_amount) - 1 if booking.quoted_amount > 0 else 0.0
+        billed = booking.quoted_amount + (booking.loss_charge or ZERO)  # quote plus any breakage charge
+        overpaid = float(received / billed) - 1 if billed > 0 else 0.0
     created = entry.created_at or datetime.now(timezone.utc)
     names = names or _Names(session, [entry])
     rec = anomaly_ai.Rec(
@@ -628,7 +629,7 @@ def _phone_digits(phone: str | None) -> str | None:
 def balances(only_due: bool = False, session: Session = Depends(get_session), user: User = Depends(require_roles(*FIN))) -> list[Balance]:
     """What each client has paid against the quote, with a reminder to copy or send (FR45.19, FR45.20)."""
     bookings = list(session.scalars(
-        select(Booking).where(Booking.quoted_amount.is_not(None), Booking.quoted_amount > 0, Booking.status != "cancelled")
+        select(Booking).where(or_(Booking.quoted_amount > 0, Booking.loss_charge > 0), Booking.status != "cancelled")
         .order_by(Booking.event_date)
     ))
     received = _received(session, [b.id for b in bookings])
@@ -639,7 +640,9 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
     out = []
     for b in bookings:
         got = received.get(b.id, ZERO)
-        due = b.quoted_amount - got
+        quoted = b.quoted_amount or ZERO
+        charge = b.loss_charge or ZERO  # broken or lost items billed from Inventory
+        due = quoted + charge - got
         state = "paid" if due == 0 else "overpaid" if due < 0 else "unpaid" if got <= 0 else "part_paid"
         if only_due and due <= 0:
             continue
@@ -647,7 +650,8 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
         reminder = url = None
         if due > 0 and client:
             when = "was" if b.event_date < today else "is"
-            reminder = (f"Dear {client.name}, a balance of {currency} {due:,.2f} {when} due for your "
+            extra = f" (including {currency} {charge:,.2f} for broken or lost items)" if charge > 0 else ""
+            reminder = (f"Dear {client.name}, a balance of {currency} {due:,.2f}{extra} {when} due for your "
                         f"{b.event_type.replace('_', ' ')} on {b.event_date:%d %b %Y}. "
                         f"Thank you for choosing {company.name if company else 'us'}.")
             if digits := _phone_digits(client.phone):
@@ -655,7 +659,7 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
         out.append(Balance(
             booking_id=b.id, booking_label=_booking_label(b, client), client_name=client.name if client else "—",
             client_phone=client.phone if client else None, event_date=b.event_date, status=b.status,
-            quoted=b.quoted_amount, received=got, due=max(due, ZERO), state=state,
+            quoted=quoted, loss_charge=charge, loss_charge_note=b.loss_charge_note, received=got, due=max(due, ZERO), state=state,
             overdue=due > 0 and b.event_date < today, reminder=reminder, whatsapp_url=url,
         ))
     return out

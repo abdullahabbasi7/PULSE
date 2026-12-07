@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -16,6 +17,7 @@ class ItemIn(BaseModel):
     total_quantity: int = Field(ge=0, le=1_000_000)
     min_quantity: int = Field(default=0, ge=0, le=1_000_000)
     condition_note: str | None = Field(default=None, max_length=500)
+    replacement_cost: Decimal | None = Field(default=None, ge=0, le=Decimal("10000000"), max_digits=12, decimal_places=2)
 
 
 class ItemUpdate(BaseModel):
@@ -25,6 +27,7 @@ class ItemUpdate(BaseModel):
     total_quantity: int | None = Field(default=None, ge=0, le=1_000_000)
     min_quantity: int | None = Field(default=None, ge=0, le=1_000_000)
     condition_note: str | None = Field(default=None, max_length=500)
+    replacement_cost: Decimal | None = Field(default=None, ge=0, le=Decimal("10000000"), max_digits=12, decimal_places=2)
     is_active: bool | None = None
 
 
@@ -38,6 +41,7 @@ class ItemOut(BaseModel):
     out_now: int
     available: int
     condition_note: str | None
+    replacement_cost: Decimal | None = None
     qr_token: str
     qr_payload: str
     is_active: bool
@@ -88,6 +92,7 @@ class ReconciliationLine(BaseModel):
     lost: int
     outstanding: int
     sent_by: list[str]
+    replacement_cost: Decimal | None = None
 
 
 class Reconciliation(BaseModel):
@@ -100,6 +105,10 @@ class Reconciliation(BaseModel):
     total_outstanding: int
     total_damaged: int
     total_lost: int
+    loss_value: Decimal  # broken + lost pieces at their replacement price
+    unpriced_items: list[str]  # broken or lost items that have no price yet
+    loss_charge: Decimal  # already added to the client's bill
+    loss_charge_note: str | None = None
 
 
 class PredictIn(BaseModel):
@@ -123,6 +132,12 @@ class PredictionLine(BaseModel):
     rule_of_thumb: int
     available: int
     shortfall: int
+    model_only: int | None = None  # the general model's number before learning from this company's events
+    learned_factor: float | None = None  # this company sends this much of what the model predicts
+
+
+class LossChargeIn(BaseModel):
+    include_still_out: bool = False  # also charge pieces not yet back (normally write them off first)
 
 
 class PredictOut(BaseModel):
@@ -132,6 +147,7 @@ class PredictOut(BaseModel):
     menu_summary: dict
     lines: list[PredictionLine]
     model: dict
+    history_events: int = 0  # this company's past events the prediction learned from
 
 
 class Alert(BaseModel):

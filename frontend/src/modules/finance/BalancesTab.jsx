@@ -96,9 +96,12 @@ export function BalancesTab({ currency, onOpen, onRecordPayment, version }) {
                     <p className="text-xs text-ink-500">{b.booking_label}</p>
                   </div>
                   <div className="text-sm">
-                    <p className="tabular text-ink-700">{money(b.received, currency)} of {money(b.quoted, currency)}</p>
+                    <p className="tabular text-ink-700">{money(b.received, currency)} of {money(Number(b.quoted) + Number(b.loss_charge || 0), currency)}</p>
+                    {Number(b.loss_charge) > 0 && (
+                      <p className="text-xs text-red-700" title={b.loss_charge_note || ''}>Includes {money(b.loss_charge, currency)} for broken or lost items</p>
+                    )}
                     <div className="mt-1 h-1.5 w-40 overflow-hidden rounded-full bg-ink-100">
-                      <div className="h-full rounded-full bg-kashi-500" style={{ width: `${Math.min(100, (Number(b.received) / Number(b.quoted)) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-kashi-500" style={{ width: `${Math.min(100, (Number(b.received) / Math.max(1, Number(b.quoted) + Number(b.loss_charge || 0))) * 100)}%` }} />
                     </div>
                   </div>
                   <div className="w-36 text-right">

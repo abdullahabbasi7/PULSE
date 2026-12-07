@@ -9,6 +9,7 @@ any catering or event business can sign up and get its own private workspace.
 
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -59,12 +60,14 @@ CLIENTS = [
     ("Tech Valley Pvt Ltd", "+92512345678"), ("Usman Tariq", "+923459876543"),
 ]
 
+# name, category, total owned, alert level, replacement price per piece (PKR)
 ITEMS = [
-    ("Dinner plate, white", "dinner_plate", 1200, 300), ("Quarter plate", "dessert_plate", 800, 200),
-    ("Dessert bowl", "bowl", 900, 200), ("Water glass", "glass", 1500, 400), ("Tea cup with saucer", "cup", 600, 150),
-    ("Cutlery set (spoon, fork, knife)", "cutlery_set", 1300, 300), ("Chafing dish, steel", "chafing_dish", 40, 10),
-    ("Serving platter", "serving_dish", 120, 30), ("Banquet chair", "chair", 1000, 250),
-    ("Round table (8 seats)", "table", 120, 30), ("Tablecloth, white", "tablecloth", 140, 40),
+    ("Dinner plate, white", "dinner_plate", 1200, 300, 450), ("Quarter plate", "dessert_plate", 800, 200, 300),
+    ("Dessert bowl", "bowl", 900, 200, 250), ("Water glass", "glass", 1500, 400, 180),
+    ("Tea cup with saucer", "cup", 600, 150, 350), ("Cutlery set (spoon, fork, knife)", "cutlery_set", 1300, 300, 600),
+    ("Chafing dish, steel", "chafing_dish", 40, 10, 9000), ("Serving platter", "serving_dish", 120, 30, 1500),
+    ("Banquet chair", "chair", 1000, 250, 4500), ("Round table (8 seats)", "table", 120, 30, 12000),
+    ("Tablecloth, white", "tablecloth", 140, 40, 1200),
 ]
 
 STAFF = [
@@ -117,9 +120,10 @@ def add_demo_operations(session, company_id: uuid.UUID, users: dict[str, User], 
                                    action="created", detail=f"Status: {b.status}"))
 
     items = {}
-    for name, category, total, minimum in ITEMS:
+    for name, category, total, minimum, price in ITEMS:
         item = InventoryItem(id=uuid.uuid4(), company_id=company_id, name=name, category=category,
-                             total_quantity=total, min_quantity=minimum, qr_token=uuid.uuid4().hex[:12])
+                             total_quantity=total, min_quantity=minimum, replacement_cost=Decimal(price),
+                             qr_token=uuid.uuid4().hex[:12])
         session.add(item)
         items[category] = item
     session.flush()

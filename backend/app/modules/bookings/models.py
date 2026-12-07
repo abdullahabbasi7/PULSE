@@ -41,6 +41,8 @@ class Booking(IdMixin, TenantMixin, Base):
     package: Mapped[str | None] = mapped_column(Text)
     add_ons: Mapped[str | None] = mapped_column(Text)
     quoted_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    loss_charge: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=0, server_default="0")  # M2 breakage/loss billed to the client
+    loss_charge_note: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="inquiry")
     progress: Mapped[str] = mapped_column(Text, nullable=False, default="scheduled")
     inquiry_text: Mapped[str | None] = mapped_column(Text)

@@ -6,7 +6,7 @@ import { api, errorText } from '../../lib/api.js'
 import { formatNumber } from '../../lib/format.js'
 import { CATEGORIES, CATEGORY_LABEL, QrImage } from './shared.jsx'
 
-const EMPTY = { name: '', category: 'dinner_plate', unit: 'pcs', total_quantity: '', min_quantity: '', condition_note: '' }
+const EMPTY = { name: '', category: 'dinner_plate', unit: 'pcs', total_quantity: '', min_quantity: '', replacement_cost: '', condition_note: '' }
 
 function ItemModal({ item, open, onClose, onSaved }) {
   const guard = useFormGuard()
@@ -16,7 +16,7 @@ function ItemModal({ item, open, onClose, onSaved }) {
   const current =
     form ||
     (item
-      ? { name: item.name, category: item.category, unit: item.unit, total_quantity: String(item.total_quantity), min_quantity: String(item.min_quantity), condition_note: item.condition_note || '' }
+      ? { name: item.name, category: item.category, unit: item.unit, total_quantity: String(item.total_quantity), min_quantity: String(item.min_quantity), replacement_cost: item.replacement_cost != null ? String(Number(item.replacement_cost)) : '', condition_note: item.condition_note || '' }
       : EMPTY)
   const set = (key) => (e) => setForm({ ...current, [key]: e.target.value })
 
@@ -36,6 +36,7 @@ function ItemModal({ item, open, onClose, onSaved }) {
       unit: current.unit.trim() || 'pcs',
       total_quantity: Number(current.total_quantity || 0),
       min_quantity: Number(current.min_quantity || 0),
+      replacement_cost: current.replacement_cost === '' ? null : Number(current.replacement_cost),
       condition_note: current.condition_note.trim() || null,
     }
     try {
@@ -69,6 +70,7 @@ function ItemModal({ item, open, onClose, onSaved }) {
         <Field id="i_unit" kind="unit" required label="Unit" value={current.unit} onChange={set('unit')} />
         <Field id="i_total" kind="countZero" required label="Total owned" type="text" inputMode="numeric" value={current.total_quantity} onChange={set('total_quantity')} />
         <Field id="i_min" kind="countZero" label="Alert when available falls below" type="text" inputMode="numeric" value={current.min_quantity} onChange={set('min_quantity')} />
+        <Field id="i_cost" kind="money" label="Replacement price per piece (PKR)" hint="Used to bill the client for broken or lost pieces." type="text" inputMode="decimal" value={current.replacement_cost} onChange={set('replacement_cost')} className="sm:col-span-2" />
         <Field id="i_note" label="Condition note" value={current.condition_note} onChange={set('condition_note')} className="sm:col-span-2" />
       </div>
       <div className="mt-4">

@@ -80,3 +80,57 @@ def test_items_are_private_to_each_company(client, new_company):
     # B scanning A's QR code finds nothing.
     assert _move(client, owner_b, booking_b, plates, "out", 1).status_code == 404
     assert client.get(f"/api/v1/inventory/items/by-qr/{plates['qr_token']}", headers=owner_b).status_code == 404
+
+
+def test_charge_client_for_broken_and_lost_pieces(client, new_company):
+    owner, _ = new_company()
+    plates = _item(client, owner, total_quantity=500)
+    booking = _booking(client, owner)
+    _move(client, owner, booking, plates, "out", 400)
+    _move(client, owner, booking, plates, "in", 390, damaged=4)
+    assert _move(client, owner, booking, plates, "lost", 6, by_qr=False).status_code == 201
+    url = f"/api/v1/inventory/bookings/{booking['id']}"
+
+    # No replacement price yet: the item is named so the user knows what to fill in.
+    rec = client.get(f"{url}/reconciliation", headers=owner).json()
+    assert rec["unpriced_items"] == ["Dinner plate (white)"] and float(rec["loss_value"]) == 0
+    refused = client.post(f"{url}/charge-losses", headers=owner, json={})
+    assert refused.status_code == 409 and "Dinner plate" in refused.text
+
+    assert client.patch(f"/api/v1/inventory/items/{plates['id']}", headers=owner, json={"replacement_cost": 450}).status_code == 200
+    charged = client.post(f"{url}/charge-losses", headers=owner, json={})
+    assert charged.status_code == 200, charged.text
+    assert float(charged.json()["loss_charge"]) == 10 * 450  # 4 broken + 6 lost
+    assert "10 × Dinner plate" in charged.json()["loss_charge_note"]
+
+    # Charging twice replaces the amount instead of billing the same plates again.
+    again = client.post(f"{url}/charge-losses", headers=owner, json={}).json()
+    assert float(again["loss_charge"]) == 4500
+
+    balances = {b["booking_id"]: b for b in client.get("/api/v1/finance/balances", headers=owner).json()}
+    line = balances[booking["id"]]
+    assert float(line["loss_charge"]) == 4500
+    assert float(line["due"]) == float(line["quoted"]) + 4500 - float(line["received"])
+    assert "broken or lost" in line["reminder"]
+
+
+def test_predictor_learns_from_past_send_outs(client, new_company):
+    owner, _ = new_company()
+    plates = _item(client, owner, total_quantity=5000, min_quantity=0)
+    menu = "Chicken biryani, naan, raita"
+    body = {"guest_count": 300, "event_type": "wedding", "service_style": "buffet", "menu": menu}
+    before = client.post("/api/v1/inventory/predict", headers=owner, json=body).json()
+    plain = {l["category"]: l for l in before["lines"]}["dinner_plate"]
+    assert before["history_events"] == 0 and plain["learned_factor"] is None
+
+    # Three past events where the company sent clearly more plates than the model expects.
+    for days in (10, 20, 30):
+        past = _booking(client, owner, guest_count=300, menu=menu, event_date=(date.today() - timedelta(days=days)).isoformat())
+        assert _move(client, owner, past, plates, "out", int(plain["predicted"] * 1.3), by_qr=False).status_code == 201
+        _move(client, owner, past, plates, "in", int(plain["predicted"] * 1.3), by_qr=False)
+
+    after = client.post("/api/v1/inventory/predict", headers=owner, json=body).json()
+    learned = {l["category"]: l for l in after["lines"]}["dinner_plate"]
+    assert after["history_events"] == 3
+    assert 1.25 <= learned["learned_factor"] <= 1.35
+    assert learned["predicted"] > plain["predicted"] and learned["model_only"] == plain["predicted"]

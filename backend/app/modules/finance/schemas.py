@@ -208,6 +208,8 @@ class Balance(BaseModel):
     event_date: date
     status: str
     quoted: Decimal
+    loss_charge: Decimal = Decimal(0)  # broken or lost items billed from Inventory, owed on top of the quote
+    loss_charge_note: str | None = None
     received: Decimal
     due: Decimal
     state: Literal["paid", "part_paid", "unpaid", "overpaid"]
