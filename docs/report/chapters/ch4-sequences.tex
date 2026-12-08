@@ -1,0 +1,25 @@
+\section{Sequence Diagrams}\label{sec:sequence}
+A sequence diagram shows the messages that pass between the parts of a system, in time order from top to bottom, while one use case runs \cite{booch2005uml}. In the diagrams below the left-most lifeline is the person or outside system that starts the use case, the React application runs in their browser, and the FastAPI service, the AI components and PostgreSQL follow. Each arrow is labelled with the REST route or the function called, and the dashed return arrow carries the answer. Every request to a company route also passes through two steps that are not repeated in each diagram: the access token is checked and the caller's role compared with the route's list, and the company is set on the database session so that row-level security applies.
+
+\newcommand{\sdfig}[3]{\begin{figure}[htbp]\centering\resizebox{#3}{!}{\input{figures/sequences/#1}}\caption{#2}\label{fig:sd-#1}\end{figure}}
+
+Seven diagrams are shown, one for the main use case of each part of the system.
+
+Figure~\ref{fig:sd-signin} shows sign-in (UC03). The account is found by email or mobile number, the lock and the company's status are checked before the password, and a failed attempt gives the same message whether or not the account exists.
+\sdfig{signin}{Sequence Diagram for Sign In}{0.7\textwidth}
+
+Figure~\ref{fig:sd-booking} shows a booking made from a pasted client message (UC05). The inquiry reader only fills in the form; the booking is saved when the manager presses save. Figure~\ref{fig:sd-qr} shows equipment sent out to an event by scanning its QR label (UC07).
+\sdfig{booking}{Sequence Diagram for Creating a Booking from a Client Message}{0.7\textwidth}
+\sdfig{qr}{Sequence Diagram for QR Check-Out}{0.7\textwidth}
+
+Figure~\ref{fig:sd-checkin} shows a face check-in with the liveness challenge (UC10).
+\sdfig{checkin}{Sequence Diagram for Face Check-In}{0.7\textwidth}
+
+Figure~\ref{fig:sd-whatsapp} shows a client's WhatsApp message answered from the knowledge base (UC11). The webhook is public, so the company is found from the secret key in its address and the request's signature is checked before anything else.
+\sdfig{whatsapp}{Sequence Diagram for a Client Message on WhatsApp}{0.7\textwidth}
+
+Figure~\ref{fig:sd-receipt} shows a ledger entry recorded from a receipt photo and scored for anomalies (UC14).
+\sdfig{receipt}{Sequence Diagram for Recording an Entry from a Receipt}{0.7\textwidth}
+
+Figure~\ref{fig:sd-route} shows the route planner proposing a day's routes and the manager approving them (UC17).
+\sdfig{route}{Sequence Diagram for Route Planning}{0.7\textwidth}

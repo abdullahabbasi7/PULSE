@@ -1,0 +1,191 @@
+\subsection{UC01: Request Company Workspace}\label{uc:uc01}
+\textbf{Actors:} Owner (of a new company). \textbf{Type:} Primary. \textbf{Requirements:} FR1, FR2.\\
+\textbf{Brief Description:} A catering or event company asks for a PULSE workspace and creates its owner account.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The owner opens the sign-up page.
+  \item The owner enters the company name, city and office phone, and their own name, email, mobile number and password.
+  \item The form shows the password rules as the owner types and can suggest a strong password.
+  \item The system checks every field, stores the mobile number in international format and hashes the password.
+  \item The system creates the company in the pending state with its owner account and shows that the request is awaiting review.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item If the email or mobile number is already registered, the system says so and keeps the other fields.
+  \item If the password breaks a rule, the system names the rule.
+\end{enumerate}
+\textbf{Pre-condition:} The company is not yet registered.
+
+\textbf{Post-condition:}
+\begin{enumerate}[nosep]
+  \item A pending company and its owner account exist.
+  \item Nobody can sign in to the workspace until it is approved.
+\end{enumerate}
+\textbf{Exceptional Scenarios:} The database is unreachable while saving; nothing is stored and the owner is asked to try again.
+
+
+\subsection{UC03: Sign In}\label{uc:uc03}
+\textbf{Actors:} Owner, manager, staff, driver, accounts. \textbf{Type:} Primary. \textbf{Requirements:} FR7, FR8, FR11, FR12.\\
+\textbf{Brief Description:} A user of an approved company signs in with their email or mobile number.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The user enters their email address or mobile number and password.
+  \item The system finds the account, checks that it is active and not locked, and checks the password against its scrypt hash.
+  \item The system checks that the company is active.
+  \item The system returns a short-lived access token and a refresh token and opens the dashboard for the user's role.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item Wrong credentials: the system shows one message that does not reveal whether the account exists and counts the failure.
+  \item Fifth wrong password in a row: the account is locked for 15 minutes and the user is told how long the lock lasts.
+  \item Company pending, rejected or suspended: the system explains the company's status.
+\end{enumerate}
+\textbf{Pre-condition:} The user has an account in an approved company.
+
+\textbf{Post-condition:} The user is signed in and sees only the modules allowed for their role.
+
+\textbf{Exceptional Scenarios:} The access token expires during use; it is renewed with the refresh token, and the user is signed out if renewal fails.
+
+
+\subsection{UC05: Create Booking from a Client Message}\label{uc:uc05}
+\textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR20--FR25.\\
+\textbf{Brief Description:} The manager pastes a client's message, checks the details the inquiry reader found and saves a booking.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The manager opens New booking and pastes the client's message.
+  \item The inquiry reader returns the event type with its confidence and the date, time, guest count, venue, dishes and phone it found.
+  \item The system highlights these in the message and fills them into the form, marking each filled field.
+  \item The manager picks or adds the client and corrects any field.
+  \item The system checks for a clash at the same venue and time.
+  \item The manager saves; the booking starts in the inquiry state and its history records the creation.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item A clash is found; the system warns the manager, who may change the time or venue or save anyway.
+  \item The reader finds nothing; the manager fills the form by hand.
+\end{enumerate}
+\textbf{Pre-condition:} The manager is signed in.
+
+\textbf{Post-condition:} A booking in the inquiry state with the original message is stored.
+
+\textbf{Exceptional Scenarios:} The reader's model is still loading; the form stays usable by hand.
+
+
+\subsection{UC07: Send Out and Return Equipment by QR}\label{uc:uc07}
+\textbf{Actors:} Staff, manager. \textbf{Type:} Primary. \textbf{Requirements:} FR31--FR33.\\
+\textbf{Brief Description:} Warehouse staff scan items out to an event and back in after it.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The user opens Scan and points the phone camera at an item's QR label.
+  \item The system shows the item and its available quantity.
+  \item The user picks the booking, enters the quantity and confirms.
+  \item The system records the movement against the booking and the user.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item Return: the user records good, broken and lost pieces; broken and lost pieces leave the stock.
+  \item The quantity is more than is available; the system refuses it.
+\end{enumerate}
+\textbf{Pre-condition:} The item has a QR label and the booking exists.
+
+\textbf{Post-condition:} Stock and the event's reconciliation are updated.
+
+\textbf{Exceptional Scenarios:} The label cannot be read; the user picks the item from the list instead.
+
+
+\subsection{UC10: Check In or Out by Face}\label{uc:uc10}
+\textbf{Actors:} Staff. \textbf{Type:} Primary. \textbf{Requirements:} FR38, FR39, FR41.\\
+\textbf{Brief Description:} A staff member checks in or out at any venue using a phone or laptop camera.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The kiosk screen asks the person to look at the camera and then turn their head.
+  \item The browser sends between three and twelve frames.
+  \item The system checks liveness from how the nose moves against the eyes.
+  \item The system takes the most frontal frame, computes its embedding and finds the best match among the company's registered staff.
+  \item The system checks that the same person turned their head and records the check-in with the match and liveness scores.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item Liveness fails (a photo or screen); the check is refused.
+  \item No match passes the threshold; the person is asked to try again or see a manager.
+  \item The person already checked in today, or checks out without checking in; the system says so.
+\end{enumerate}
+\textbf{Pre-condition:} The staff member's face is registered.
+
+\textbf{Post-condition:} An attendance log with method face is stored.
+
+\textbf{Exceptional Scenarios:} The camera is not available; a manager marks attendance by hand with a reason (FR40).
+
+
+\subsection{UC11: Ask the Concierge on WhatsApp}\label{uc:uc11}
+\textbf{Actors:} Client; WhatsApp Cloud API. \textbf{Type:} Primary. \textbf{Requirements:} FR44.2--FR44.10.\\
+\textbf{Brief Description:} A client sends a message to the company's WhatsApp number and gets an answer from the company's own information.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item WhatsApp delivers the message to the company's webhook address.
+  \item The system checks the signature, drops a repeated delivery and finds or creates the conversation for the client's number.
+  \item The system detects the language and the intent and extracts any event details.
+  \item For a question, the system retrieves the closest passages from the company's knowledge base and builds the reply from them.
+  \item The system sends the reply through the WhatsApp Cloud API in the client's language and stores both messages.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item The client asks for the missing event details; the system asks for whichever of event type, date and guest count is still missing.
+  \item No passage is close enough, the client asks for a person or complains, or the details are complete: the system hands the conversation to staff and tells the client.
+\end{enumerate}
+\textbf{Pre-condition:} The company is active, the concierge is switched on and its number is connected.
+
+\textbf{Post-condition:} The conversation and messages are stored with their analysis.
+
+\textbf{Exceptional Scenarios:} The signature is invalid; the request is refused. Sending fails; the message is stored with the error.
+
+
+\subsection{UC14: Record a Ledger Entry from a Receipt}\label{uc:uc14}
+\textbf{Actors:} Accounts, owner, manager. \textbf{Type:} Primary. \textbf{Requirements:} FR45.1--FR45.7, FR45.11--FR45.16.\\
+\textbf{Brief Description:} Accounts staff photograph a bill and save it as a ledger entry.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The user takes or uploads a photo of the receipt.
+  \item The receipt reader returns the suggested total, date, supplier, currency and type.
+  \item The user checks the suggestions, picks the event and person or party, and saves.
+  \item The system stores the entry and the re-encoded receipt image, scores the entry against the company's history and records the history.
+\end{enumerate}
+\textbf{Alternative Flow:}
+\begin{enumerate}[nosep]
+  \item The reader cannot read the photo; the user types the amounts.
+  \item The score passes the threshold or the entry looks like a duplicate; the entry is flagged with plain reasons.
+\end{enumerate}
+\textbf{Pre-condition:} The company's currency is set.
+
+\textbf{Post-condition:} A posted entry exists, with its receipt and anomaly result.
+
+\textbf{Exceptional Scenarios:} The image is larger than 6 MB; it is refused.
+
+
+\subsection{UC17: Plan the Day's Routes}\label{uc:uc17}
+\textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR46.16.\\
+\textbf{Brief Description:} The manager asks for the best routes for a day's deliveries and approves them.
+
+\textbf{Basic Flow:}
+\begin{enumerate}[nosep]
+  \item The manager picks a date, the depot, the vehicles available and the stops with their time windows, service times and loads.
+  \item The route planner assigns stops to vehicles and orders them within a three-second limit.
+  \item The system shows each route with its times next to a first-come plan, and lists any stop it could not fit.
+  \item The manager approves, and the system creates the trips.
+\end{enumerate}
+\textbf{Alternative Flow:} The manager discards the plan; nothing changes.
+
+\textbf{Pre-condition:} Vehicles and places are registered.
+
+\textbf{Post-condition:} Planned trips exist for the day.
+
+\textbf{Exceptional Scenarios:} No feasible route exists for a stop; the stop is listed as unfitted.
+
+

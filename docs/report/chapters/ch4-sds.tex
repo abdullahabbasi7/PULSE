@@ -1,0 +1,42 @@
+\chapter{Software Design Specification}\label{ch:sds}
+The Software Design Specification (SDS) turns the requirements of \srsref{} into a design that the team can build and test. \srsref{} says what PULSE must do; this chapter says how the parts of the system are arranged to do it. It gives the database design as entity-relationship diagrams, the users and their goals as use-case diagrams and use-case descriptions, and the order of messages between the browser, the API, the AI components, the database and outside services as sequence diagrams \cite{ieee1016}. It covers the platform base and Modules 1 to 6, which are the parts built in FYP-I. Modules 7 to 12 will be added to this specification in FYP-II, when their requirements are written in full.
+
+The design follows the three tiers of Figure~\ref{fig:architecture}. A React single-page application runs in the browser and talks only to the FastAPI service over a versioned REST API (\texttt{/api/v1}). The live fleet map and the driver's location stream also use WebSocket connections to the same service. Each module has its own package in the backend, with its database models, Pydantic schemas, routes and an \texttt{ai} folder for its models, and its own folder of screens in the frontend. The modules share one PostgreSQL database. Four design rules hold across all of them:
+\begin{itemize}
+  \item \textbf{One database, isolated rows.} Every table that holds a company's data has a \texttt{company\_id} column and a row-level security policy. The API connects as a restricted role that cannot bypass the policy, and each request sets the caller's company on its database session before any query runs \cite{pgrls}. Links between company tables use composite keys of \texttt{(id, company\_id)}, so a row can never point at another company's row.
+  \item \textbf{Roles checked on every route.} The signed access token names the user, the company and the role, and each route lists the roles it accepts.
+  \item \textbf{AI suggests, people decide.} Every AI output is returned as a suggestion with the evidence behind it (confidence, matched passages, reasons for a flag), and nothing that commits the company is saved until a user confirms it.
+  \item \textbf{History is kept.} Bookings, stock movements, attendance, conversations and ledger entries record who did what and when, and ledger entries are never deleted.
+\end{itemize}
+
+\section{Entity-Relationship Diagram}\label{sec:erd}
+An entity-relationship diagram (ERD) shows the things a system stores, the attributes of each one and how they relate \cite{chen1976er}. In PULSE each entity is a PostgreSQL table, created by a numbered Alembic migration. The diagrams below show the main attributes of each table and the one-to-many links between them; Section~\ref{sec:tables} in Chapter~\ref{ch:interfaces} lists every column with its type.
+
+Every table except \texttt{companies} and \texttt{platform\_admins} belongs to one company through its \texttt{company\_id}. To keep the diagrams readable, the link from each table to \texttt{companies} is drawn only for \texttt{users}. Grey boxes are tables shown in full in another figure.
+
+Figure~\ref{fig:erd-core} shows the platform base and Modules 1 to 3. A platform administrator reviews many companies, and each company has many users. A client has many bookings, and each booking has a history of changes, many item movements (Module 2) and many attendance logs (Module 3). A staff member may be linked to a user account and has the face embeddings made at registration. Only embeddings are stored, never photographs.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/erd-core}}
+\caption{ERD of the Platform Base and Modules 1--3}\label{fig:erd-core}
+\end{figure}
+
+Figure~\ref{fig:erd-m45} shows Modules 4 and 5. Each company has one row of concierge settings, holding the secret part of its webhook address and its WhatsApp credentials, which the API accepts but never returns. Knowledge-base entries are split into passages, and each passage carries a 1,024-number vector with an HNSW index for cosine search. A conversation belongs to one client mobile number, may be matched to a client record and may lead to one booking; its messages keep the language, intent and analysis worked out for each one. In Module 5 a ledger entry may point to a booking, a client, a staff member and a receipt, and its history records every change. The application's database role has no right to delete ledger entries or to change their history.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/erd-m45}}
+\caption{ERD of Module 4 (Concierge) and Module 5 (Ledger)}\label{fig:erd-m45}
+\end{figure}
+
+Figure~\ref{fig:erd-m6} shows Module 6. A trip uses one vehicle and one driver, starts from a place and visits an ordered list of stops, each at a place and optionally for a booking. Positions come from the driver's phone or from a tracker fitted to the vehicle, and each one is linked to the vehicle and, while a trip is running, to the trip.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/erd-m6}}
+\caption{ERD of Module 6 (Fleet)}\label{fig:erd-m6}
+\end{figure}
+
+\input{chapters/ch4-usecases}
+\input{chapters/ch4-sequences}

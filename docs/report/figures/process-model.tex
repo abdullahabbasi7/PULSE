@@ -1,0 +1,16 @@
+\begin{tikzpicture}[font=\scriptsize,
+  st/.style={draw,rounded corners=2pt,minimum width=1.55cm,minimum height=0.6cm,align=center,fill=#1},
+  st/.default=white, ar/.style={-{Stealth}}]
+\node[draw,rounded corners=2pt,align=center,minimum height=2.4cm,text width=2cm,fill=gray!10] (req) at (0,-1.95) {Overall\\requirements\\and system\\architecture};
+\foreach \i/\lab/\col in {1/{Platform base: companies, roles (done)}/green!12,2/{M1--M3, approval, sign-in (done)}/green!12,3/{M4, M5, M6 (FYP-I final)}/yellow!15,4/{M7--M12 (FYP-II)}/white} {
+  \pgfmathsetmacro{\y}{-(\i-1)*1.3}
+  \node[st=\col] (a\i) at (2.7,\y) {Analysis};
+  \node[st=\col,right=0.25cm of a\i] (d\i) {Design};
+  \node[st=\col,right=0.25cm of d\i] (m\i) {Implement};
+  \node[st=\col,right=0.25cm of m\i] (t\i) {Test \&\\integrate};
+  \draw[ar] (a\i)--(d\i); \draw[ar] (d\i)--(m\i); \draw[ar] (m\i)--(t\i);
+  \node[right=0.25cm of t\i,align=left,text width=3.2cm] {\textbf{Increment \i}\\\lab};
+  \draw[ar] (req.east) -- (a\i.west);
+}
+\foreach \i/\j in {1/2,2/3,3/4} \draw[ar,dashed] (t\i.south) -- (t\i.south |- a\j.north);
+\end{tikzpicture}

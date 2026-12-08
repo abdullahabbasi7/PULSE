@@ -1,0 +1,110 @@
+alembic_version|PRIMARY KEY|version_num|None
+attendance_logs|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+attendance_logs|FOREIGN KEY|company_id|companies
+attendance_logs|FOREIGN KEY|recorded_by, recorded_by, company_id, company_id|users
+attendance_logs|FOREIGN KEY|staff_id, staff_id, company_id, company_id|staff_members
+attendance_logs|PRIMARY KEY|id|None
+booking_history|FOREIGN KEY|actor_id, actor_id, company_id, company_id|users
+booking_history|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+booking_history|FOREIGN KEY|company_id|companies
+booking_history|PRIMARY KEY|id|None
+bookings|FOREIGN KEY|client_id, client_id, company_id, company_id|clients
+bookings|FOREIGN KEY|company_id|companies
+bookings|FOREIGN KEY|created_by, created_by, company_id, company_id|users
+bookings|PRIMARY KEY|id|None
+bookings|UNIQUE|id, company_id|None
+clients|FOREIGN KEY|company_id|companies
+clients|PRIMARY KEY|id|None
+clients|UNIQUE|id, company_id|None
+companies|FOREIGN KEY|reviewed_by|platform_admins
+companies|PRIMARY KEY|id|None
+concierge_settings|FOREIGN KEY|company_id|companies
+concierge_settings|PRIMARY KEY|id|None
+concierge_settings|UNIQUE|company_id|None
+concierge_settings|UNIQUE|webhook_key|None
+conversation_messages|FOREIGN KEY|company_id|companies
+conversation_messages|FOREIGN KEY|conversation_id, conversation_id, company_id, company_id|conversations
+conversation_messages|FOREIGN KEY|staff_id, staff_id, company_id, company_id|users
+conversation_messages|PRIMARY KEY|id|None
+conversations|FOREIGN KEY|assigned_to, assigned_to, company_id, company_id|users
+conversations|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+conversations|FOREIGN KEY|client_id, client_id, company_id, company_id|clients
+conversations|FOREIGN KEY|company_id|companies
+conversations|PRIMARY KEY|id|None
+conversations|UNIQUE|company_id, channel, client_phone|None
+conversations|UNIQUE|id, company_id|None
+face_embeddings|FOREIGN KEY|company_id|companies
+face_embeddings|FOREIGN KEY|staff_id, staff_id, company_id, company_id|staff_members
+face_embeddings|PRIMARY KEY|id|None
+finance_settings|FOREIGN KEY|company_id|companies
+finance_settings|PRIMARY KEY|id|None
+finance_settings|UNIQUE|company_id|None
+fleet_places|FOREIGN KEY|company_id|companies
+fleet_places|PRIMARY KEY|id|None
+fleet_places|UNIQUE|id, company_id|None
+fleet_positions|FOREIGN KEY|company_id|companies
+fleet_positions|FOREIGN KEY|driver_id, driver_id, company_id, company_id|users
+fleet_positions|FOREIGN KEY|trip_id, trip_id, company_id, company_id|fleet_trips
+fleet_positions|FOREIGN KEY|vehicle_id, vehicle_id, company_id, company_id|fleet_vehicles
+fleet_positions|PRIMARY KEY|id|None
+fleet_stops|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+fleet_stops|FOREIGN KEY|company_id|companies
+fleet_stops|FOREIGN KEY|place_id, place_id, company_id, company_id|fleet_places
+fleet_stops|FOREIGN KEY|trip_id, trip_id, company_id, company_id|fleet_trips
+fleet_stops|PRIMARY KEY|id|None
+fleet_stops|UNIQUE|trip_id, seq|None
+fleet_trips|FOREIGN KEY|company_id|companies
+fleet_trips|FOREIGN KEY|created_by, created_by, company_id, company_id|users
+fleet_trips|FOREIGN KEY|driver_id, driver_id, company_id, company_id|users
+fleet_trips|FOREIGN KEY|start_place_id, start_place_id, company_id, company_id|fleet_places
+fleet_trips|FOREIGN KEY|vehicle_id, vehicle_id, company_id, company_id|fleet_vehicles
+fleet_trips|PRIMARY KEY|id|None
+fleet_trips|UNIQUE|id, company_id|None
+fleet_vehicles|FOREIGN KEY|company_id|companies
+fleet_vehicles|FOREIGN KEY|default_driver_id, default_driver_id, company_id, company_id|users
+fleet_vehicles|PRIMARY KEY|id|None
+fleet_vehicles|UNIQUE|company_id, plate_number|None
+fleet_vehicles|UNIQUE|id, company_id|None
+fleet_vehicles|UNIQUE|tracker_key|None
+inventory_items|FOREIGN KEY|company_id|companies
+inventory_items|PRIMARY KEY|id|None
+inventory_items|UNIQUE|id, company_id|None
+inventory_items|UNIQUE|qr_token|None
+item_movements|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+item_movements|FOREIGN KEY|company_id|companies
+item_movements|FOREIGN KEY|item_id, item_id, company_id, company_id|inventory_items
+item_movements|FOREIGN KEY|recorded_by, recorded_by, company_id, company_id|users
+item_movements|PRIMARY KEY|id|None
+kb_entries|FOREIGN KEY|company_id|companies
+kb_entries|FOREIGN KEY|created_by, created_by, company_id, company_id|users
+kb_entries|PRIMARY KEY|id|None
+kb_entries|UNIQUE|id, company_id|None
+kb_passages|FOREIGN KEY|company_id|companies
+kb_passages|FOREIGN KEY|entry_id, entry_id, company_id, company_id|kb_entries
+kb_passages|PRIMARY KEY|id|None
+ledger_entries|FOREIGN KEY|anomaly_reviewed_by, anomaly_reviewed_by, company_id, company_id|users
+ledger_entries|FOREIGN KEY|booking_id, booking_id, company_id, company_id|bookings
+ledger_entries|FOREIGN KEY|client_id, client_id, company_id, company_id|clients
+ledger_entries|FOREIGN KEY|company_id|companies
+ledger_entries|FOREIGN KEY|receipt_id, receipt_id, company_id, company_id|ledger_receipts
+ledger_entries|FOREIGN KEY|reviewed_by, reviewed_by, company_id, company_id|users
+ledger_entries|FOREIGN KEY|staff_id, staff_id, company_id, company_id|staff_members
+ledger_entries|FOREIGN KEY|submitted_by, submitted_by, company_id, company_id|users
+ledger_entries|PRIMARY KEY|id|None
+ledger_entries|UNIQUE|id, company_id|None
+ledger_history|FOREIGN KEY|actor_id, actor_id, company_id, company_id|users
+ledger_history|FOREIGN KEY|company_id|companies
+ledger_history|FOREIGN KEY|entry_id, entry_id, company_id, company_id|ledger_entries
+ledger_history|PRIMARY KEY|id|None
+ledger_receipts|FOREIGN KEY|company_id|companies
+ledger_receipts|FOREIGN KEY|uploaded_by, uploaded_by, company_id, company_id|users
+ledger_receipts|PRIMARY KEY|id|None
+ledger_receipts|UNIQUE|id, company_id|None
+platform_admins|PRIMARY KEY|id|None
+staff_members|FOREIGN KEY|company_id|companies
+staff_members|FOREIGN KEY|user_id, user_id, company_id, company_id|users
+staff_members|PRIMARY KEY|id|None
+staff_members|UNIQUE|id, company_id|None
+users|FOREIGN KEY|company_id|companies
+users|PRIMARY KEY|id|None
+users|UNIQUE|id, company_id|None

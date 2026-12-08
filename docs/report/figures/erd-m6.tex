@@ -1,0 +1,17 @@
+\begin{tikzpicture}
+\entity{fv}{0,0}{fleet\_vehicles}{id (PK)\\name, plate\_number\\kind, capacity\_kg\\default\_driver\_id (FK)\\tracker\_key (unique)\\is\_active}
+\entity{fp}{9.9,0}{fleet\_places}{id (PK)\\name, kind (depot,\\\ \ venue, supplier, other)\\address\\lat, lng\\is\_active}
+\entity{ft}{4.95,-0.3}{fleet\_trips}{id (PK)\\vehicle\_id (FK)\\driver\_id (FK)\\start\_place\_id (FK)\\trip\_date, planned\_start\\status (planned,\\\ \ in\_progress, completed,\\\ \ cancelled)\\started\_at, ended\_at\\planned\_minutes, planned\_km\\from\_plan}
+\entity{fs}{9.9,-4.6}{fleet\_stops}{id (PK)\\trip\_id (FK), seq\\place\_id (FK)\\booking\_id (FK)\\purpose, load\_kg\\window\_start, window\_end\\service\_minutes\\planned\_arrival, eta\\arrived\_at, departed\_at\\status (pending, arrived,\\\ \ done, skipped)}
+\entity{fpos}{0,-4.6}{fleet\_positions}{id (PK)\\vehicle\_id (FK)\\trip\_id (FK)\\driver\_id (FK)\\lat, lng\\speed\_kmh, heading\\accuracy\_m\\source (phone, tracker,\\\ \ simulator)\\recorded\_at}
+\sharedentity{us}{4.95,-5.2}{users (driver)}{see Figure~\ref{fig:erd-core}}
+\sharedentity{bk}{13.2,-4.6}{bookings}{see Figure~\ref{fig:erd-core}}
+\onemany{fv}{ft}
+\onemany{ft}{fs}
+\onemany{fp}{fs}
+\onemany{fp}{ft}
+\onemany{fv}{fpos}
+\onemany{us}{ft}
+\onemany{bk}{fs}
+\draw[rel] (ft.south west) -- node[card,pos=0.1]{1} node[card,pos=0.9]{N} (fpos.north east);
+\end{tikzpicture}

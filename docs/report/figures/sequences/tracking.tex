@@ -1,0 +1,17 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{d}{:Driver phone}
+\newinst[2.6]{api}{:Fleet API}
+\newinst[2.6]{eta}{:ETA model}
+\newinst[2.6]{db}{:PostgreSQL}
+\newinst[2.6]{map}{:Manager's map}
+\begin{call}{d}{start trip}{api}{trip: in progress}\end{call}
+\begin{sdblock}{Loop}{every 10 s or 25 m (WebSocket /ws/driver)}
+\begin{call}{d}{GPS fix}{api}{next stop, ETA}
+ \begin{callself}{api}{validate fix, trip running?}{ok}\end{callself}
+ \begin{call}{api}{insert position}{db}{}\end{call}
+ \begin{call}{api}{remaining stops}{eta}{ETAs}\end{call}
+ \begin{callself}{api}{within 150 m? late?}{arrival, alerts}\end{callself}
+ \mess{api}{push position and alerts over /ws/live}{map}
+\end{call}
+\end{sdblock}
+\end{sequencediagram}

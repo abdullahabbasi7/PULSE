@@ -1,0 +1,21 @@
+\chapter{Introduction}\label{ch:sdsintro}
+
+\section{Purpose}
+This Software Design Specification (SDS) describes how PULSE (Predictive Unified Logistics for Smart Events) is built. It covers the platform base and Modules 1--6, the part of the system delivered in FYP-I. It is written for the supervisor and evaluators, who check the design against the requirements, and for the team, who build and test against it \cite{ieee1016}.
+
+\section{Scope}
+PULSE is a multi-tenant web platform for catering and event companies. A company requests a workspace, is approved by the platform team, and then manages its bookings (Module~1), equipment stock (Module~2), staff attendance by face check-in (Module~3), WhatsApp client messages (Module~4), accounts ledger (Module~5) and vehicles (Module~6) in one place. Modules 7--12 belong to FYP-II and will be added to this document when their increments start.
+
+The requirements that this design meets are in the Software Requirements Specification, \srsref{}. Requirement numbers such as FR22 or FR45.3 used below refer to that chapter.
+
+\section{Architecture}
+The system has three tiers, shown in Figure~\ref{fig:architecture}. The frontend is one responsive React application styled with Tailwind CSS \cite{react}. The backend is a FastAPI service written in Python \cite{fastapi}. Data is kept in PostgreSQL, whose row-level security policies make sure that a company can read and write only its own rows \cite{pgrls}. Modules 4 to 6 add the pgvector extension for retrieval, an OCR engine run through ONNX Runtime, Google OR-Tools for routing, and WebSocket connections for live vehicle positions.
+
+\begin{figure}[H]
+\centering
+\input{figures/architecture}
+\caption{System Architecture of PULSE}\label{fig:architecture}
+\end{figure}
+
+\section{Document Overview}
+Chapter~\ref{ch:sds} gives the design: the database as entity-relationship diagrams, the users and their goals as use-case diagrams and use-case descriptions, and the main interactions as sequence diagrams. Chapter~\ref{ch:interfaces} shows the screens of the web app and defines every database table.

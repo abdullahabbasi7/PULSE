@@ -1,0 +1,16 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{a}{:Platform admin}
+\newinst[2.6]{ui}{:Console}
+\newinst[2.6]{api}{:Platform API}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{a}{open requests}{ui}{list}
+ \begin{call}{ui}{GET /platform/companies}{api}{companies}
+  \begin{call}{api}{platform\_list\_companies()}{db}{rows}\end{call}
+ \end{call}
+\end{call}
+\begin{call}{a}{approve company}{ui}{status: active}
+ \begin{call}{ui}{POST /companies/\{id\}/decision}{api}{updated row}
+  \begin{call}{api}{platform\_decide(id, approve, admin)}{db}{status, reviewed\_at}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

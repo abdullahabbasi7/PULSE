@@ -1,0 +1,18 @@
+\begin{tikzpicture}[link/.style={draw,thin}]
+\foreach \n/\y/\t in {u1/0/{UC01 Request company workspace},u2/-1.3/{UC02 Review company request},u4/-2.6/{UC04 Manage team members},u5/-3.9/{UC05 Create booking from client message},u8/-5.2/{UC08 Predict equipment for an event},u9/-6.5/{UC09 Register a staff face}}
+  \node[uc] (\n) at (0,\y) {\t};
+\foreach \n/\y/\t in {u3/0/{UC03 Sign in},u6/-1.3/{UC06 Update event progress},u7/-2.6/{UC07 Send out and return equipment by QR},u10/-3.9/{UC10 Check in or out by face},inc/-5.4/{Check liveness}}
+  \node[uc] (\n) at (5.2,\y) {\t};
+\node[sysbox,fit=(u1)(u9)(u3),label={[font=\small\bfseries]above:PULSE (platform base and Modules 1--3)}] {};
+\actor{owner}{-3.6,-0.3}{Owner}
+\actor{admin}{-3.6,-1.9}{Platform admin}
+\actor{manager}{-3.6,-4.6}{Manager}
+\actor{staff}{8.6,-1.6}{Staff}
+\actor{accounts}{8.6,-4.4}{Accounts}
+\foreach \u in {u1,u4} \draw[link] (owner) -- (\u.west);
+\draw[link] (admin) -- (u2.west);
+\foreach \u in {u4,u5,u8,u9} \draw[link] (manager) -- (\u.west);
+\foreach \u in {u3,u6,u7,u10} \draw[link] (staff) -- (\u.east);
+\draw[link] (accounts) -- (u3.east);
+\draw[-{Stealth},dashed] (u10.south) -- node[font=\tiny,right]{$\ll$include$\gg$} (inc.north);
+\end{tikzpicture}

@@ -1,0 +1,55 @@
+\chapter{Interfaces and Physical Design}\label{ch:interfaces}
+This chapter shows what users see and how the data is stored. Section~\ref{sec:ui} presents the main screens of the platform base and Modules 1 to 6, and Section~\ref{sec:tables} defines the database tables.
+
+\section{User Interfaces}\label{sec:ui}
+The user interface is the part of PULSE that people actually touch, so it decides whether staff keep using the system or go back to registers. It is one React application built with Vite and styled with Tailwind CSS \cite{react}. Every page uses the same shell: a sidebar that lists only the modules the user's role allows, a header with the company and the signed-in user, and a page header that names the module. Forms check each field as it is filled and explain a wrong entry in plain words. Screens used in the field, such as the face check-in kiosk, the QR scanner and the driver's trip, have large buttons and work on a phone held in one hand. Every AI result is shown with the evidence behind it, for example the confidence of an intent or the reasons for a flag, next to the button a person presses to accept it.
+
+The screenshots below were taken from the running system on 7 December 2026, with Modules 1 to 6 merged and the demonstration data loaded. The companies, people and amounts in them are fictional. The machine that took them had no internet access, so the map tiles in the fleet screens are blank; in normal use they show OpenStreetMap.
+
+\newcommand{\uifig}[3][0.66\textwidth]{\begin{figure}[htbp]\centering\fbox{\includegraphics[width=#1]{images/ui/#2.jpg}}\caption{#3}\label{fig:ui-#2}\end{figure}}
+
+Figure~\ref{fig:ui-login}: The sign-in page. A user types the email address or the mobile number their company registered, in local or international format, and the password. A wrong password gives the same message whether or not the account exists, and after five wrong tries the page says how long the account is locked. The left half previews what the modules do.
+\uifig{login}{Sign-In Interface}
+
+Figure~\ref{fig:ui-dashboard}: The dashboard. It greets the user in the company's time zone and shows today's events, inventory alerts and staff present, then a card for each module the role can open.
+\uifig{dashboard}{Dashboard}
+
+Figure~\ref{fig:ui-new-booking}: A new booking made from a pasted Roman Urdu message. The inquiry reader has marked the date, guest count, venue, dishes and phone number in the message, classified the event as a mehndi with 98\% confidence, and filled the form. Fields filled by the reader carry an AI tag until the manager checks them.
+\uifig{new-booking}{New Booking with the AI Inquiry Reader}
+
+Figure~\ref{fig:ui-inventory-stock}: The stock list. Each item shows how many pieces the company owns, how many are out at events and how many are available, with buttons to print its QR label. The banner at the top warns that pieces from a past event have not come back.
+\uifig{inventory-stock}{Inventory Stock Interface}
+
+Each item also has a replacement price. On an event's return screen, broken and lost pieces are totalled at that price, and one button adds the amount to the client's bill, where it shows in the client balances of Module 5.
+
+Figure~\ref{fig:ui-attendance}: The daily attendance sheet, with present, late and absent staff based on the late time the manager sets, the hours worked and a log of each check-in and how it was verified.
+\uifig{attendance}{Attendance Sheet Interface}
+
+Figure~\ref{fig:ui-concierge-inbox}: The staff inbox. The chat on the right was written in Urdu script. The assistant answered a question about vegetarian dishes from the knowledge base, then passed the chat to staff when the client asked for a person, and the reason is shown above the messages. The panel on the far right holds the event details collected so far and a button to turn them into a booking.
+\uifig{concierge-inbox}{Concierge Inbox Interface}
+
+Figure~\ref{fig:ui-finance-ledger}: The ledger. The cards at the top show money in, money out, the net and the entries that need review. Each row shows the date, type, party, event, amount and status, and flagged entries carry a red mark.
+\uifig{finance-ledger}{Ledger Interface}
+
+The receipt reader also reads bank and wallet transfer slips. It takes the amount sent, fills the payee or sender, the reference, the bank or wallet and any bank charges, and decides whether the money came in or went out by matching the sender against the company's name, people and known accounts. As with receipts, these only fill the form for the user to check.
+
+Figure~\ref{fig:ui-finance-flags}: Flagged entries. Each flag gives its reasons in plain words, compared with the company's own history, and the accounts user marks it as cleared or confirmed. A flag never changes or blocks the entry.
+\uifig{finance-flags}{Anomaly Flags Interface}
+
+Figure~\ref{fig:ui-fleet-plan}: The route planner. The manager chooses the date, the depot, the vehicles and the stops with their time windows, and the planner returns routes next to a first-come plan. Nothing is saved until the manager approves.
+\uifig{fleet-plan}{Route Planner Interface}
+
+Figure~\ref{fig:ui-driver-trip}: The driver's screen on a phone. It shows the trip in progress or the next planned trip with its stops and time windows; once the trip starts, a large button turns on location sharing and another opens directions in the phone's maps app.
+\uifig[0.3\textwidth]{driver-trip}{Driver Trip Interface on a Phone}
+
+\section{Table Definitions}\label{sec:tables}
+PULSE keeps all its data in one PostgreSQL 16 database shared by every company \cite{pgrls}. The definitions below were read from the database after all migrations up to \texttt{0012\_loss\_charges} had run, so they match the code. The five main tables are given in full, each followed by its keys; the other twenty are summarised at the end. For each field the tables give a short description, its type, its length (digits and decimal places for amounts, size for vectors, ``--'' where the type has no set length), its default and whether it must have a value. ``random'' means a new UUID is made by the application, and ``now()'' means the database fills in the current time.
+
+Three rules apply to every table and are not repeated in each one:
+\begin{itemize}
+  \item \textbf{Keys.} \texttt{id} is the primary key. A company table that other tables point to also has a unique key on \texttt{(id, company\_id)}, and foreign keys between company tables use both columns, so a row can never point at another company's row.
+  \item \textbf{Row-level security.} Every table with a \texttt{company\_id} column has row-level security switched on, with a policy that shows a session only the rows of the company set for it. The API's database role does not own the tables and cannot bypass the policy, so it always applies.
+  \item \textbf{Allowed values.} Columns such as \texttt{status}, \texttt{kind}, \texttt{role} and \texttt{direction} have CHECK constraints that list the values allowed, and amounts, quantities and coordinates have range checks.
+\end{itemize}
+
+\input{chapters/ch5-tables}

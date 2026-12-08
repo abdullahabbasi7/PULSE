@@ -1,0 +1,176 @@
+The \texttt{companies} table (Table~\ref{tab:dd-companies}) is the root of multi-tenancy. Every other company table points to it, and its status decides whether the company's users can sign in.
+\begin{datatable}{companies Table}{tab:dd-companies}
+id & Primary key (random UUID) & UUID & -- & -- & Y\\
+name & Company name & Text & -- & -- & Y\\
+phone & Mobile number, international format & Text & -- & -- & N\\
+address & Postal address & Text & -- & -- & N\\
+city & City & Text & -- & -- & N\\
+logo\_url & Company logo & Text & -- & -- & N\\
+created\_at & When the row was created & Timestamp & -- & now() & Y\\
+timezone & IANA time zone of the company & Text & -- & Asia/Karachi & Y\\
+status & pending, active, rejected or suspended & Text & -- & pending & Y\\
+reviewed\_at & When it was reviewed & Timestamp & -- & -- & N\\
+reviewed\_by & Who reviewed it & UUID & -- & -- & N\\
+review\_note & Reason given with the decision & Text & -- & -- & N\\
+\end{datatable}
+\begin{keytable}
+companies & id & Primary\\
+companies & reviewed\_by & Foreign (platform\_admins)\\
+\end{keytable}
+
+The \texttt{users} table (Table~\ref{tab:dd-users}) holds the accounts of a company's owner, managers, staff, drivers and accounts team, with the sign-in lock fields.
+\begin{datatable}{users Table}{tab:dd-users}
+id & Primary key (random UUID) & UUID & -- & -- & Y\\
+company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
+full\_name & Full name & Text & -- & -- & Y\\
+email & Sign-in email & Text & -- & -- & Y\\
+password\_hash & Salted scrypt hash & Text & -- & -- & Y\\
+role & owner, manager, staff, driver or accounts & Text & -- & -- & Y\\
+is\_active & Row is in use & Boolean & -- & true & Y\\
+created\_at & When the row was created & Timestamp & -- & now() & Y\\
+phone & Mobile number, international format & Text & -- & -- & N\\
+failed\_logins & Wrong passwords in a row & Integer & -- & 0 & Y\\
+locked\_until & Sign-in locked until & Timestamp & -- & -- & N\\
+password\_changed\_at & Tokens issued before this are refused & Timestamp & -- & now() & Y\\
+avatar & Small profile photo (data URL) & Text & -- & -- & N\\
+job\_title & Job title shown on the profile & Text & -- & -- & N\\
+\end{datatable}
+\begin{keytable}
+users & id & Primary\\
+users & id, company\_id & Unique\\
+users & company\_id & Foreign (companies)\\
+\end{keytable}
+
+The \texttt{bookings} table (Table~\ref{tab:dd-bookings}) is the main table of Module 1. It keeps each event with its client, date, venue, guests, price and status, and since Increment 3 the charge for broken or lost equipment.
+\begin{datatable}{bookings Table}{tab:dd-bookings}
+id & Primary key (random UUID) & UUID & -- & -- & Y\\
+company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
+client\_id & Linked client & UUID & -- & -- & Y\\
+event\_type & Wedding, mehndi, walima and so on & Text & -- & -- & Y\\
+event\_date & Date of the event & Date & -- & -- & Y\\
+start\_time & Event start time & Time & -- & -- & N\\
+end\_time & Event end time & Time & -- & -- & N\\
+venue & Event venue & Text & -- & -- & Y\\
+guest\_count & Number of guests & Integer & -- & -- & Y\\
+menu & Menu ordered & Text & -- & -- & N\\
+package & Package ordered & Text & -- & -- & N\\
+add\_ons & Extras such as stage or generator & Text & -- & -- & N\\
+quoted\_amount & Price quoted to the client & Numeric & 14, 2 & -- & N\\
+status & inquiry, quoted, confirmed, in progress, completed, cancelled & Text & -- & inquiry & Y\\
+progress & scheduled to done (live board) & Text & -- & scheduled & Y\\
+inquiry\_text & Original client message & Text & -- & -- & N\\
+notes & Notes & Text & -- & -- & N\\
+created\_by & User who created the row & UUID & -- & -- & N\\
+created\_at & When the row was created & Timestamp & -- & now() & Y\\
+updated\_at & When the row was last changed & Timestamp & -- & now() & Y\\
+loss\_charge & Charge to the client for broken or lost items & Numeric & 14, 2 & 0 & Y\\
+loss\_charge\_note & What the loss charge covers & Text & -- & -- & N\\
+\end{datatable}
+\begin{keytable}
+bookings & id & Primary\\
+bookings & id, company\_id & Unique\\
+bookings & client\_id, company\_id & Foreign (clients)\\
+bookings & company\_id & Foreign (companies)\\
+bookings & created\_by, company\_id & Foreign (users)\\
+\end{keytable}
+
+The \texttt{ledger\_entries} table (Table~\ref{tab:dd-ledger-entries}) is the append-only ledger of Module 5. Each entry names a party, may be linked to an event and carries the anomaly score and its reasons.
+\begin{datatable}{ledger\_entries Table}{tab:dd-ledger-entries}
+id & Primary key (random UUID) & UUID & -- & -- & Y\\
+company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
+entry\_date & Date of the payment & Date & -- & -- & Y\\
+kind & Entry type, for example fuel or wage & Text & -- & -- & Y\\
+direction & in or out & Text & -- & -- & Y\\
+amount & Amount in the company's currency & Numeric & 16, 3 & -- & Y\\
+method & How it was recorded or paid & Text & -- & cash & Y\\
+reference & Cheque or transfer reference & Text & -- & -- & N\\
+description & Free-text description & Text & -- & -- & N\\
+booking\_id & Linked booking & UUID & -- & -- & N\\
+client\_id & Linked client & UUID & -- & -- & N\\
+staff\_id & Staff member & UUID & -- & -- & N\\
+party\_name & Supplier or other party & Text & -- & -- & N\\
+receipt\_id & Receipt photo & UUID & -- & -- & N\\
+ocr\_used & Receipt reader filled the form & Boolean & -- & false & Y\\
+status & pending, posted, rejected or void & Text & -- & posted & Y\\
+submitted\_by & User who entered or claimed it & UUID & -- & -- & Y\\
+reviewed\_by & Who reviewed it & UUID & -- & -- & N\\
+reviewed\_at & When it was reviewed & Timestamp & -- & -- & N\\
+review\_note & Reason given with the decision & Text & -- & -- & N\\
+void\_reason & Why the entry was voided & Text & -- & -- & N\\
+anomaly\_score & Isolation Forest score & Float & -- & -- & N\\
+anomaly\_reasons & Plain reasons for the flag & JSON & -- & [] & Y\\
+anomaly\_status & none, flagged, cleared or confirmed & Text & -- & none & Y\\
+anomaly\_reviewed\_by & User who reviewed the flag & UUID & -- & -- & N\\
+anomaly\_reviewed\_at & When the flag was reviewed & Timestamp & -- & -- & N\\
+anomaly\_note & Reviewer's note on the flag & Text & -- & -- & N\\
+created\_at & When the row was created & Timestamp & -- & now() & Y\\
+updated\_at & When the row was last changed & Timestamp & -- & now() & Y\\
+bank\_name & Bank or wallet used by the company's side & Text & -- & -- & N\\
+bank\_charges & Fee charged by the bank on a transfer & Numeric & 16, 3 & -- & N\\
+\end{datatable}
+\begin{keytable}
+ledger\_entries & id & Primary\\
+ledger\_entries & id, company\_id & Unique\\
+ledger\_entries & anomaly\_reviewed\_by, company\_id & Foreign (users)\\
+ledger\_entries & booking\_id, company\_id & Foreign (bookings)\\
+ledger\_entries & client\_id, company\_id & Foreign (clients)\\
+ledger\_entries & company\_id & Foreign (companies)\\
+ledger\_entries & receipt\_id, company\_id & Foreign (ledger\_receipts)\\
+ledger\_entries & reviewed\_by, company\_id & Foreign (users)\\
+ledger\_entries & staff\_id, company\_id & Foreign (staff\_members)\\
+ledger\_entries & submitted\_by, company\_id & Foreign (users)\\
+\end{keytable}
+
+The \texttt{fleet\_trips} table (Table~\ref{tab:dd-fleet-trips}) holds the trips of Module 6, each with a vehicle, a driver, a start place and the planned and actual times.
+\begin{datatable}{fleet\_trips Table}{tab:dd-fleet-trips}
+id & Primary key (random UUID) & UUID & -- & -- & Y\\
+company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
+vehicle\_id & Vehicle & UUID & -- & -- & Y\\
+driver\_id & Driver (user with the driver role) & UUID & -- & -- & Y\\
+start\_place\_id & Where the trip starts & UUID & -- & -- & Y\\
+trip\_date & Date of the trip & Date & -- & -- & Y\\
+planned\_start & Planned departure & Timestamp & -- & -- & Y\\
+status & planned, in progress, completed or cancelled & Text & -- & planned & Y\\
+started\_at & When the trip started & Timestamp & -- & -- & N\\
+ended\_at & When the trip ended & Timestamp & -- & -- & N\\
+cancel\_reason & Why the trip was cancelled & Text & -- & -- & N\\
+planned\_minutes & Planned driving time & Integer & -- & -- & N\\
+planned\_km & Planned distance & Float & -- & -- & N\\
+from\_plan & Created from an approved route plan & Boolean & -- & false & Y\\
+notes & Notes & Text & -- & -- & N\\
+created\_by & User who created the row & UUID & -- & -- & N\\
+created\_at & When the row was created & Timestamp & -- & now() & Y\\
+\end{datatable}
+\begin{keytable}
+fleet\_trips & id & Primary\\
+fleet\_trips & id, company\_id & Unique\\
+fleet\_trips & company\_id & Foreign (companies)\\
+fleet\_trips & created\_by, company\_id & Foreign (users)\\
+fleet\_trips & driver\_id, company\_id & Foreign (users)\\
+fleet\_trips & start\_place\_id, company\_id & Foreign (fleet\_places)\\
+fleet\_trips & vehicle\_id, company\_id & Foreign (fleet\_vehicles)\\
+\end{keytable}
+
+Table~\ref{tab:dd-others} lists the other tables. They follow the same rules, and their full definitions are in the migration files of the repository (\texttt{backend/migrations/versions}).
+\begin{othertable}{Other Tables}{tab:dd-others}
+attendance\_logs & Check-ins and check-outs with match and liveness scores & 13\\
+booking\_history & Every change made to a booking & 7\\
+clients & Clients of a company, with phone and notes & 8\\
+concierge\_settings & WhatsApp number, secrets and reply settings & 13\\
+conversation\_messages & Messages of a conversation and their delivery state & 15\\
+conversations & One WhatsApp conversation per client phone number & 17\\
+face\_embeddings & SFace embeddings of a staff member's registered face & 6\\
+finance\_settings & The company's currency & 4\\
+fleet\_places & Depots, venues and suppliers with coordinates & 9\\
+fleet\_positions & Positions sent by drivers' phones or trackers & 13\\
+fleet\_stops & Stops of a trip with time windows and arrival times & 18\\
+fleet\_vehicles & Vehicles with plate, capacity and usual driver & 11\\
+inventory\_items & Stock items with QR token, quantities, alert level and replacement price & 12\\
+item\_movements & Items sent out, returned, broken or lost for an event & 10\\
+kb\_entries & Menus, packages, terms and FAQs written by the company & 9\\
+kb\_passages & Passages of the knowledge base with their 1,024-number vectors & 7\\
+ledger\_history & Every change made to a ledger entry & 7\\
+ledger\_receipts & Receipt photos, with what the reader found & 6\\
+platform\_admins & Accounts of the PULSE team who review companies & 6\\
+staff\_members & Workforce registry with consent and daily wage & 11\\
+\end{othertable}
