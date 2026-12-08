@@ -72,3 +72,12 @@ def test_roles_are_enforced(client, new_company):
 
     assert client.get("/api/v1/users", headers=driver).status_code == 403
     assert client.patch("/api/v1/companies/me", headers=driver, json={"city": "Lahore"}).status_code == 403
+
+
+def test_server_restart_signs_everyone_out(client, new_company, monkeypatch):
+    from app.core import security
+
+    owner, _ = new_company()
+    assert client.get("/api/v1/auth/me", headers=owner).status_code == 200
+    monkeypatch.setattr(security, "BOOT_ID", "restarted-server")  # what a fresh start looks like
+    assert client.get("/api/v1/auth/me", headers=owner).status_code == 401

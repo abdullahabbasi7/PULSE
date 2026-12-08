@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     refresh_token_days: int = 7
+    # Sign everyone out when the server restarts (e.g. after Ctrl+C and starting again).
+    logout_on_restart: bool = True
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
