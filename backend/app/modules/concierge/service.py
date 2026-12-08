@@ -22,7 +22,7 @@ from app.modules.concierge import whatsapp
 from app.modules.concierge.ai import replies
 from app.modules.concierge.ai.intents import IntentClassifier
 from app.modules.concierge.ai.responder import HANDOFF_REASONS, Decision, Hit, respond
-from app.modules.concierge.ai.retrieval import embed, split_passages, to_pgvector
+from app.modules.concierge.ai.retrieval import embed, has_content, split_passages, to_pgvector
 from app.modules.concierge.ai.train import MODEL_FILE, train_and_save
 from app.modules.concierge.config import concierge_settings
 from app.modules.concierge.models import ConciergeSettings, Conversation, ConversationMessage, KbEntry
@@ -80,6 +80,8 @@ def index_entry(session: Session, entry: KbEntry) -> int:
 
 def search(session: Session, question: str, limit: int = 8) -> list[Hit]:
     """Nearest passages by cosine similarity (pgvector), from this company's active entries only."""
+    if not has_content(question):
+        return []  # a bare greeting ("hi", "salam") has nothing to look up
     rows = session.execute(
         text(
             "SELECT p.entry_id, e.title, e.kind, p.text, 1 - (p.embedding <=> CAST(:q AS vector)) AS score "

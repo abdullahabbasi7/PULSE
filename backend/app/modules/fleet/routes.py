@@ -23,7 +23,7 @@ from app.models import User
 from app.modules.bookings.models import Booking, Client
 from app.modules.fleet import service
 from app.modules.fleet.ai.geo import haversine_km, path_km
-from app.modules.fleet.ai.planner import PlanStop, PlanVehicle, first_come_baseline, solve
+from app.modules.fleet.ai.planner import PlanStop, PlanVehicle, first_come_baseline, solve, why_unassigned
 from app.modules.fleet.live import authenticate, company_session, hub
 from app.modules.fleet.models import Place, Position, Stop, Trip, Vehicle
 from app.modules.fleet.schemas import (
@@ -536,9 +536,25 @@ def plan_routes(body: PlanIn, session: Session = Depends(get_session), user: Use
         return PlanSummary(method=plan.method, drive_minutes=plan.drive_minutes, stops_on_time=plan.on_time_stops,
                            stops_late=plan.late_stops, stops_unassigned=len(plan.unassigned))
 
+    def reason(index: int) -> str:
+        stop, s = stops[index], body.stops[index]
+        kind, value = why_unassigned((depot.lat, depot.lng), fleet, stop, minutes)
+        if kind == "capacity":
+            return (f"its load of {stop.load_kg:,} kg is more than the biggest vehicle chosen can carry ({value:,} kg). "
+                    "Split it into smaller stops or add a bigger vehicle.")
+        if kind == "too_early":
+            leave = body.start_time.strftime("%H:%M")
+            if stop.window_end is not None and stop.window_end < 0:
+                return (f"it must be reached by {s.window_end.strftime('%H:%M')}, but the vehicles only leave at {leave}. "
+                        "Change the window or the leaving time.")
+            return (f"it is about {value} min from the depot, so leaving at {leave} it cannot arrive by "
+                    f"{s.window_end.strftime('%H:%M')}. Leave earlier or widen the window.")
+        return "it fits on its own but not together with the other stops' windows. Add a vehicle, widen a window or leave earlier."
+
     saving = (1 - best.drive_minutes / base.drive_minutes) * 100 if base.drive_minutes else 0.0
     return PlanOut(
-        routes=routes(best), unassigned=[int(k) for k in best.unassigned], optimised=summary(best), baseline=summary(base),
+        routes=routes(best), unassigned=[int(k) for k in best.unassigned],
+        unassigned_reasons={int(k): reason(int(k)) for k in best.unassigned}, optimised=summary(best), baseline=summary(base),
         baseline_routes=routes(base), saving_pct=round(saving, 1), solve_seconds=round(solve_seconds, 2),
     )
 

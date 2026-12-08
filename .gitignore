@@ -30,3 +30,6 @@ Thumbs.db
 
 # Trained AI models (created on first run)
 backend/.models/
+
+# M6 map tile cache
+backend/.tile_cache/

@@ -285,6 +285,7 @@ class PlanSummary(BaseModel):
 class PlanOut(BaseModel):
     routes: list[PlannedRoute]
     unassigned: list[int]
+    unassigned_reasons: dict[int, str] = {}  # stop index -> why it was not fitted, in plain words
     optimised: PlanSummary
     baseline: PlanSummary
     baseline_routes: list[PlannedRoute]

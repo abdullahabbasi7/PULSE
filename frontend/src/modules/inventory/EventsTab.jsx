@@ -35,8 +35,32 @@ export function EventsTab({ events, bookingId, setBookingId, canEdit, onChanged 
     }
   }
 
+  async function chargeLosses() {
+    setBusy('charge')
+    try {
+      const out = await api(`/inventory/bookings/${bookingId}/charge-losses`, { method: 'POST', body: { include_still_out: false } })
+      toast(`PKR ${formatNumber(out.loss_charge)} added to ${out.client_name}'s bill. See Finance → Client balances.`)
+      rec.setData(out)
+      onChanged?.()
+    } catch (err) {
+      toast(errorText(err), 'danger')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const lossValue = Number(r?.loss_value || 0)
+  const charged = Number(r?.loss_charge || 0)
+  const hasLosses = r && (r.total_damaged > 0 || r.total_lost > 0)
+
   return (
     <div className="animate-page-in space-y-5">
+      <div className="rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm text-ink-700">
+        <p className="font-semibold text-ink-900">How this screen fills up</p>
+        <p className="mt-1">
+          You don't type numbers here. In the <b>Scan</b> tab, scan each item as <b>Send out</b> when it leaves for the event, then <b>Return</b> when it comes back, or <b>Broken</b> if it comes back damaged. Whatever is never scanned back shows as <b>Still out</b>. Press <b>Write off</b> once you know it is gone, then <b>Charge client for losses</b> to bill broken and lost pieces at their replacement price.
+        </p>
+      </div>
       <Card>
         <div className="max-w-xl">
           <EventSelect id="rec_event" value={bookingId} onChange={setBookingId} events={events} label="Event to check" />
@@ -62,6 +86,36 @@ export function EventsTab({ events, bookingId, setBookingId, canEdit, onChanged 
             <Total label="Broken" value={r.total_damaged} tone={r.total_damaged ? 'text-red-700' : 'text-ink-900'} />
             <Total label="Lost" value={r.total_lost} tone={r.total_lost ? 'text-red-700' : 'text-ink-900'} />
           </div>
+          {hasLosses && (
+            <div className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50/60 px-4 py-3 sm:mx-6">
+              <div className="text-sm">
+                <p className="font-semibold text-ink-900">
+                  Broken and lost value: {lossValue ? `PKR ${formatNumber(lossValue)}` : 'not priced yet'}
+                </p>
+                {charged > 0 ? (
+                  <p className="text-ink-600">Already charged to the client: PKR {formatNumber(charged)}{charged !== lossValue ? ' (press again to update it)' : ''}.</p>
+                ) : (
+                  <p className="text-ink-600">Not charged to the client yet.</p>
+                )}
+                {r.unpriced_items?.length > 0 && (
+                  <p className="mt-1 text-saffron-800">
+                    Add a replacement price in the <b>Stock</b> tab for: {r.unpriced_items.join(', ')}.
+                  </p>
+                )}
+              </div>
+              {canEdit && (
+                <Button
+                  variant={charged > 0 && charged === lossValue ? 'secondary' : 'primary'}
+                  size="sm"
+                  loading={busy === 'charge'}
+                  disabled={!lossValue || r.unpriced_items?.length > 0 || (charged > 0 && charged === lossValue)}
+                  onClick={chargeLosses}
+                >
+                  {charged > 0 && charged === lossValue ? 'Charged' : 'Charge client for losses'}
+                </Button>
+              )}
+            </div>
+          )}
           {r.lines.length === 0 ? (
             <p className="px-6 py-8 text-center text-sm text-ink-500">Nothing has been sent to this event yet. Use the Scan tab while loading.</p>
           ) : (

@@ -124,7 +124,14 @@ export function PredictTab({ events, bookingId, setBookingId }) {
                   {result.lines.map((line) => (
                     <tr key={line.category}>
                       <td className="px-6 py-2.5 font-medium text-ink-900">{line.label}</td>
-                      <td className="tabular px-3 py-2.5 text-right text-base font-semibold text-brand-700">{formatNumber(line.predicted)}</td>
+                      <td className="tabular px-3 py-2.5 text-right text-base font-semibold text-brand-700">
+                        {formatNumber(line.predicted)}
+                        {line.learned_factor != null && line.learned_factor !== 1 && (
+                          <p className="text-xs font-normal text-ink-400" title={`Model alone said ${line.model_only}`}>
+                            {line.learned_factor > 1 ? '+' : '−'}{Math.round(Math.abs(line.learned_factor - 1) * 100)}% from your events
+                          </p>
+                        )}
+                      </td>
                       <td className="tabular px-3 py-2.5 text-right text-ink-500">{formatNumber(line.rule_of_thumb)}</td>
                       <td className="px-6 py-2.5 text-right">
                         <span className="tabular text-ink-800">{formatNumber(line.available)}</span>
@@ -139,6 +146,11 @@ export function PredictTab({ events, bookingId, setBookingId }) {
                 </tbody>
               </table>
             </div>
+            <p className="mt-3 px-6 text-xs leading-relaxed text-ink-500">
+              {result.history_events >= 3
+                ? `Adjusted using ${result.history_events} of your past events: compares what you actually sent out (from Scan) with what the model would have said.`
+                : `Learning from your own events starts after 3 past events with Send out scans (${result.history_events || 0} so far). Until then this is the model alone.`}
+            </p>
             {result.model?.model_error != null && (
               <p className="mt-3 px-6 text-xs leading-relaxed text-ink-400">
                 Gradient-boosted model trained on simulated past events. Average error {percent(result.model.model_error, 1)} against {percent(result.model.baseline_error, 1)} for the rule of thumb

@@ -31,15 +31,27 @@ export class ApiError extends Error {
   }
 }
 
+const FIELD_LABELS = { window_start: 'Arrive after', window_end: 'Arrive before', service_minutes: 'Minutes there', load_kg: 'Load kg', place_id: 'Place' }
+
+function fieldLabel(key) {
+  return FIELD_LABELS[key] || key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+}
+
 function messageFrom(data, status) {
   const detail = data?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail) && detail.length > 0) {
     return detail
       .map((item) => {
-        const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : ''
+        const loc = Array.isArray(item.loc) ? item.loc : []
+        const field = loc[loc.length - 1]
         const text = (item.msg || '').replace(/^Value error, /, '')
-        return field && field !== 'body' ? `${field}: ${text}` : text
+        // Name the field the way the form does ("Stop 1, Arrive before"), never the raw key.
+        const where = []
+        const row = loc.findIndex((part, i) => typeof part === 'number' && i > 0)
+        if (row > 0) where.push(`${String(loc[row - 1]).replace(/s$/, '').replace(/^\w/, (c) => c.toUpperCase())} ${loc[row] + 1}`)
+        if (field && field !== 'body' && typeof field === 'string') where.push(fieldLabel(field))
+        return where.length ? `${where.join(', ')}: ${text}` : text
       })
       .join(' ')
   }

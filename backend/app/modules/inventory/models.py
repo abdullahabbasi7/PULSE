@@ -1,6 +1,7 @@
 import uuid
+from decimal import Decimal
 
-from sqlalchemy import Boolean, ForeignKeyConstraint, Integer, Text
+from sqlalchemy import Boolean, ForeignKeyConstraint, Integer, Numeric, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -19,6 +20,7 @@ class InventoryItem(IdMixin, TenantMixin, Base):
     total_quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     min_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     condition_note: Mapped[str | None] = mapped_column(Text)
+    replacement_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # price of one piece, for loss charges
     qr_token: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 

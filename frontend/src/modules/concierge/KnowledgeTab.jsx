@@ -73,7 +73,12 @@ function SearchTester() {
         <Button type="submit" variant="secondary">Search</Button>
       </form>
       <div className="mt-3"><Alert>{error}</Alert></div>
-      {hits && hits.length === 0 && <p className="mt-3 text-sm text-ink-500">Nothing found. Add an entry first.</p>}
+      {hits && hits.length === 0 && (
+        <p className="mt-3 text-sm text-ink-500">
+          No matching passage. The assistant won't answer this from the knowledge base: a greeting or small talk gets a
+          welcome reply, and anything else is passed to your team.
+        </p>
+      )}
       <ol className="mt-3 space-y-2">
         {hits?.map((h, i) => (
           <li key={i} className={`rounded-xl p-3 text-sm ring-1 ${h.used ? 'bg-kashi-50 ring-kashi-200' : 'bg-white ring-ink-200'}`}>

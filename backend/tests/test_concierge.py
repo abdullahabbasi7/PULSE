@@ -3,6 +3,8 @@
 import json
 import random
 
+import pytest
+
 from app.modules.concierge import whatsapp
 from app.modules.concierge.ai.demo_kb import DEMO_KB
 from app.modules.concierge.ai.language import concepts, detect_language
@@ -56,6 +58,57 @@ def test_whatsapp_payload_and_signature():
 
 
 # ---------------------------------------------------------------- knowledge base and answers
+
+def test_small_talk_matches_no_passage_and_gets_a_welcome(client, new_company):
+    headers, _ = new_company()
+    _load_kb(client, headers)
+    # Weak matches (scores like 0.03) are below the relevance threshold, so none are shown.
+    for question in ("kya hal ha", "hi", "salam", "hello how are you"):
+        assert client.post(f"{API}/knowledge/search", headers=headers, json={"question": question}).json() == []
+    out = _say(client, headers, "assalam o alaikum kya hal ha")
+    assert out["incoming"]["intent"] == "greeting"
+    assert out["reply"]["text"].startswith("Wa alaikum assalam! Main theek hoon")
+    assert out["conversation"]["status"] == "bot"
+
+
+@pytest.mark.parametrize("text", ["assalam o alaikum", "Assalam o alaikum!", "salam", "aoa", "AoA", "assalamualaikum", "السلام علیکم"])
+def test_salaam_alone_is_always_a_greeting(client, new_company, text):
+    headers, _ = new_company()
+    out = _say(client, headers, text)
+    assert out["incoming"]["intent"] == "greeting"
+    assert out["reply"]["text"].startswith(("Wa alaikum assalam!", "وعلیکم السلام!"))
+    assert out["conversation"]["status"] == "bot"
+
+
+def test_greeting_rule_only_takes_bare_greetings():
+    from app.modules.concierge.ai.replies import is_greeting
+
+    for text in ("assalam o alaikum", "salam", "aoa", "assalamualaikum", "hi", "Good evening", "kya hal ha", "how are you"):
+        assert is_greeting(text), text
+    for text in ("thanks", "assalam o alaikum, gold package ka rate?", "salam, shadi 20 jan ko hai", "hi menu bhej dein"):
+        assert not is_greeting(text), text
+
+
+def test_closing_and_salaam_replies_match_the_message():
+    from app.modules.concierge.ai.replies import closing_reply, is_closing, with_salaam_back
+
+    assert closing_reply("shukriya", "roman_ur").startswith("Koi baat nahi!")
+    assert closing_reply("Allah hafiz", "roman_ur").startswith("Allah Hafiz!")
+    assert closing_reply("ok thanks bye", "en").startswith("You're welcome! Goodbye, take care!")
+    assert closing_reply("ok", "en").startswith("Great!")
+    assert is_closing("theek hai shukriya") and not is_closing("thanks, what is the menu?")
+    assert with_salaam_back("salam, gold package ka rate?", "roman_ur", "Gold: Rs 3,100").startswith("Wa alaikum assalam! Gold")
+    assert with_salaam_back("gold package ka rate?", "roman_ur", "Gold: Rs 3,100") == "Gold: Rs 3,100"
+
+
+def test_greeting_reply_returns_salaam_and_answers_how_are_you():
+    from app.modules.concierge.ai.replies import greeting_reply
+
+    assert greeting_reply("hi", "en", "Royal").startswith("Hello and welcome to Royal")
+    assert greeting_reply("salam", "roman_ur", "Royal").startswith("Wa alaikum assalam! Royal mein khush aamdeed")
+    assert greeting_reply("hello how are you", "en", "Royal").startswith("Hello! I'm doing well")
+    assert greeting_reply("السلام علیکم، کیا حال ہے", "ur", "Royal").startswith("وعلیکم السلام! میں ٹھیک ہوں")
+
 
 def test_answers_from_knowledge_base_in_clients_language(client, new_company):
     headers, _ = new_company()

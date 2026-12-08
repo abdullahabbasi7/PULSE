@@ -64,6 +64,9 @@ TEMPLATES: dict[str, list[str]] = {
         "assalamualaikum bhai", "hi is anyone there", "hello catering service?", "salam ji", "hello sir",
         "السلام علیکم", "سلام", "ہیلو", "hi team", "kya haal hai", "hello, are you open", "AoA kaise hain aap",
         "السلام علیکم جناب",
+        # Small talk: "how are you" in its common spellings, so it gets a friendly welcome
+        # instead of a knowledge-base search.
+        "kya hal ha", "kya hal hai", "kia haal hai", "how are you", "کیا حال ہے",
     ],
     "ask_menu": [
         "{greet}what is on your menu", "{greet}can you share the menu", "{greet}send me your menu please",

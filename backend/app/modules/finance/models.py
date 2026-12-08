@@ -75,6 +75,8 @@ class LedgerEntry(IdMixin, TenantMixin, Base):
     method: Mapped[str] = mapped_column(Text, nullable=False, default="cash")
     reference: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
+    bank_name: Mapped[str | None] = mapped_column(Text)  # bank transfers and wallets: the company's bank or wallet
+    bank_charges: Mapped[Decimal | None] = mapped_column(Numeric(16, 3))  # fee the bank charged, if any
     booking_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     staff_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

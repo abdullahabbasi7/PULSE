@@ -4,6 +4,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -31,6 +32,7 @@ from app.modules.inventory.schemas import (
     ItemIn,
     ItemOut,
     ItemUpdate,
+    LossChargeIn,
     MovementIn,
     MovementOut,
     PredictIn,
@@ -71,7 +73,7 @@ def _item_out(item: InventoryItem, out_now: int) -> ItemOut:
     return ItemOut(
         id=item.id, name=item.name, category=item.category, unit=item.unit, total_quantity=item.total_quantity,
         min_quantity=item.min_quantity, out_now=out_now, available=available, condition_note=item.condition_note,
-        qr_token=item.qr_token, qr_payload=QR_PREFIX + item.qr_token, is_active=item.is_active,
+        replacement_cost=item.replacement_cost, qr_token=item.qr_token, qr_payload=QR_PREFIX + item.qr_token, is_active=item.is_active,
         low_stock=item.is_active and available < item.min_quantity, created_at=item.created_at,
     )
 
@@ -237,7 +239,7 @@ def reconciliation(booking_id: uuid.UUID, session: Session = Depends(get_session
     for m, item, who in rows:
         line = lines.setdefault(item.id, {
             "item_id": item.id, "item_name": item.name, "category": item.category,
-            "sent": 0, "returned": 0, "damaged": 0, "lost": 0, "sent_by": [],
+            "sent": 0, "returned": 0, "damaged": 0, "lost": 0, "sent_by": [], "replacement_cost": item.replacement_cost,
         })
         if m.direction == "out":
             line["sent"] += m.quantity
@@ -252,11 +254,53 @@ def reconciliation(booking_id: uuid.UUID, session: Session = Depends(get_session
     for line in lines.values():
         line["outstanding"] = line["sent"] - line["returned"] - line["damaged"] - line["lost"]
         result.append(ReconciliationLine(**line))
+    value, unpriced = _loss_value(result)
     return Reconciliation(
         booking_id=booking.id, client_name=client.name, event_date=booking.event_date, venue=booking.venue, lines=result,
         total_sent=sum(r.sent for r in result), total_outstanding=sum(r.outstanding for r in result),
         total_damaged=sum(r.damaged for r in result), total_lost=sum(r.lost for r in result),
+        loss_value=value, unpriced_items=unpriced, loss_charge=booking.loss_charge or Decimal(0),
+        loss_charge_note=booking.loss_charge_note,
     )
+
+
+def _loss_value(lines: list[ReconciliationLine], include_still_out: bool = False) -> tuple[Decimal, list[str]]:
+    """Broken and lost pieces at their replacement price, and the items that have no price."""
+    total, unpriced = Decimal(0), []
+    for line in lines:
+        pieces = line.damaged + line.lost + (max(line.outstanding, 0) if include_still_out else 0)
+        if not pieces:
+            continue
+        if line.replacement_cost is None:
+            unpriced.append(line.item_name)
+        else:
+            total += line.replacement_cost * pieces
+    return total.quantize(Decimal("0.01")), unpriced
+
+
+@router.post("/bookings/{booking_id}/charge-losses", response_model=Reconciliation)
+def charge_losses(booking_id: uuid.UUID, body: LossChargeIn, session: Session = Depends(get_session),
+                  _: User = Depends(require_roles(*EDIT))) -> Reconciliation:
+    """Add broken and lost pieces, at their replacement price, to the client's bill. Finance -> Client
+    balances then shows it as owed on top of the quote. Charging again replaces the earlier amount,
+    so the same pieces are never billed twice."""
+    current = reconciliation(booking_id, session, _)
+    value, unpriced = _loss_value(current.lines, body.include_still_out)
+    if unpriced:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Add a replacement price for {', '.join(unpriced)} under Stock first.")
+    if value <= 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nothing was broken or lost at this event.")
+    booking = session.get(Booking, booking_id, with_for_update=True)
+    parts = []
+    for line in current.lines:
+        pieces = line.damaged + line.lost + (max(line.outstanding, 0) if body.include_still_out else 0)
+        if pieces and line.replacement_cost is not None:
+            parts.append(f"{pieces} × {line.item_name} @ {line.replacement_cost:,.0f}")
+    booking.loss_charge = value
+    booking.loss_charge_note = "Broken or lost: " + "; ".join(parts)
+    session.flush()
+    return reconciliation(booking_id, session, _)
 
 
 @router.get("/alerts", response_model=list[Alert])
@@ -292,7 +336,7 @@ def alerts(session: Session = Depends(get_session), user: User = Depends(require
 # ---------------------------------------------------------------- AI equipment predictor
 
 @router.post("/predict", response_model=PredictOut)
-def predict(body: PredictIn, session: Session = Depends(get_session), _: User = Depends(require_roles(*VIEW))) -> PredictOut:
+def predict(body: PredictIn, session: Session = Depends(get_session), user: User = Depends(require_roles(*VIEW))) -> PredictOut:
     """Predict the equipment an event needs and compare it with the stock available."""
     guest_count, event_type, menu = body.guest_count, body.event_type or "other", body.menu or ""
     if body.booking_id:
@@ -304,7 +348,9 @@ def predict(body: PredictIn, session: Session = Depends(get_session), _: User = 
         menu = body.menu if body.menu is not None else (booking.menu or "")
     spec = EventSpec(guest_count=guest_count, event_type=event_type, service_style=body.service_style, menu=menu)
     predictor = get_predictor()
-    predicted = predictor.predict(spec)
+    model_only = predictor.predict(spec)
+    factors, history_events = _learned_factors(session, predictor, user.company_id)
+    predicted = {cat: int(round(n * factors.get(cat, 1.0))) for cat, n in model_only.items()}
     rule = baseline(spec)
 
     items = list(session.scalars(select(InventoryItem).where(InventoryItem.is_active.is_(True))))
@@ -317,6 +363,7 @@ def predict(body: PredictIn, session: Session = Depends(get_session), _: User = 
         PredictionLine(
             category=cat, label=CATEGORY_LABELS[cat], predicted=predicted[cat], rule_of_thumb=rule[cat],
             available=available[cat], shortfall=max(0, predicted[cat] - available[cat]),
+            model_only=model_only[cat] if cat in factors else None, learned_factor=round(factors[cat], 2) if cat in factors else None,
         )
         for cat in CATEGORY_LABELS
         if predicted[cat] > 0 or rule[cat] > 0
@@ -329,7 +376,44 @@ def predict(body: PredictIn, session: Session = Depends(get_session), _: User = 
             "model_error": metrics.get("model_error"), "baseline_error": metrics.get("baseline_error"),
             "error_reduction": metrics.get("error_reduction"),
         },
+        history_events=history_events,
     )
+
+
+MIN_HISTORY = 3  # past events needed before a category is adjusted
+
+
+def _learned_factors(session: Session, predictor, company_id) -> tuple[dict[str, float], int]:
+    """Learn from this company's own past events: for each item category, the median of
+    (pieces actually sent out with QR scans) / (what the general model predicts for that event).
+    With at least three such events the prediction is scaled by it (limited to 0.5x to 2x), so a
+    company that always sends 20% more glasses than the model expects gets 20% more."""
+    today = company_today(session, company_id)
+    sent = session.execute(
+        select(Booking, InventoryItem.category, func.sum(ItemMovement.quantity))
+        .join(ItemMovement, ItemMovement.booking_id == Booking.id)
+        .join(InventoryItem, InventoryItem.id == ItemMovement.item_id)
+        .where(ItemMovement.direction == "out", Booking.event_date < today, Booking.status != "cancelled")
+        .group_by(Booking.id, InventoryItem.category)
+        .order_by(Booking.event_date.desc())
+        .limit(600)
+    ).all()
+    by_booking: dict = {}
+    for booking, category, qty in sent:
+        by_booking.setdefault(booking.id, (booking, {}))[1][category] = int(qty)
+    ratios: dict[str, list[float]] = defaultdict(list)
+    for booking, actual in list(by_booking.values())[:60]:
+        spec = EventSpec(guest_count=booking.guest_count, event_type=booking.event_type, service_style="buffet",
+                         menu=booking.menu or "")
+        model = predictor.predict(spec)
+        for category, qty in actual.items():
+            if model.get(category, 0) > 0:
+                ratios[category].append(qty / model[category])
+    factors = {}
+    for category, values in ratios.items():
+        if len(values) >= MIN_HISTORY:
+            factors[category] = float(min(2.0, max(0.5, sorted(values)[len(values) // 2])))
+    return factors, len(by_booking)
 
 
 @router.get("/predictor-metrics")

@@ -18,7 +18,7 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 
 from app.modules.concierge.ai.language import concepts, normalise
 
-MODEL_VERSION = 1
+MODEL_VERSION = 2  # bump when the training templates change, so saved models retrain
 
 
 def prepare(text: str) -> str:

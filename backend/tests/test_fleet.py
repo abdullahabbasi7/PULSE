@@ -388,3 +388,55 @@ def test_fleet_is_private_to_each_company(client, fleet, new_company):
     assert r.status_code == 404
     # The same plate can be registered by a different company.
     assert client.post(f"{API}/vehicles", headers=other, json={"name": "V", "plate_number": "LEA-1234"}).status_code == 201
+
+
+def test_map_tiles_fall_back_to_the_next_provider_and_check_tile_numbers(monkeypatch, tmp_path):
+    import pytest
+    from fastapi import HTTPException
+
+    from app.modules.fleet import tiles
+
+    monkeypatch.setattr(tiles, "CACHE_DIR", tmp_path)
+    monkeypatch.setenv("FLEET_TILE_UPSTREAMS", "https://down.example/{z}/{x}/{y}.png,https://up.example/{z}/{x}/{y}.png")
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        if "down" in url:
+            raise OSError("403")
+        return b"\x89PNG tile", "image/png"
+
+    assert tiles.get_tile(12, 2880, 1645, fetcher=fake) == (b"\x89PNG tile", "image/png")
+    assert calls == ["https://down.example/12/2880/1645.png", "https://up.example/12/2880/1645.png"]
+    assert tiles.get_tile(12, 2880, 1645, fetcher=fake)[0] == b"\x89PNG tile" and len(calls) == 2  # from the cache
+    with pytest.raises(HTTPException):
+        tiles.get_tile(3, 99, 1, fetcher=fake)
+
+
+def test_place_search_reads_nominatim_and_falls_back_to_photon():
+    from app.modules.fleet import geocode
+
+    def nominatim(path, params):
+        assert path == "search" and params["q"] == "f-7 markaz test"
+        return [{"name": "F-7 Markaz", "display_name": "F-7 Markaz, Islamabad, Pakistan", "lat": "33.7205", "lon": "73.0560"}]
+
+    found = geocode.search("f-7 markaz test", (33.66, 73.05), get=nominatim)
+    assert found[0].name == "F-7 Markaz" and abs(found[0].lng - 73.056) < 1e-6
+
+    def photon_only(path, params):
+        if path == "search":
+            raise OSError("nominatim down")
+        return {"features": [{"geometry": {"coordinates": [73.1, 33.6]}, "properties": {"name": "Pearl Hall", "city": "Rawalpindi"}}]}
+
+    found = geocode.search("pearl hall fallback test", None, get=photon_only)
+    assert found[0].name == "Pearl Hall" and found[0].address == "Pearl Hall, Rawalpindi" and found[0].lat == 33.6
+
+
+def test_planner_explains_why_a_stop_was_not_fitted():
+    from app.modules.fleet.ai.planner import PlanStop, PlanVehicle, why_unassigned
+
+    minutes = lambda kms: [k * 2.5 for k in kms]  # noqa: E731
+    depot, fleet = (33.66, 73.05), [PlanVehicle("truck", 2000), PlanVehicle("pickup", 700)]
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, None, 20, 10000), minutes) == ("capacity", 2000)
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, -370, 20, 100), minutes)[0] == "too_early"
+    assert why_unassigned(depot, fleet, PlanStop("0", 33.6, 73.1, None, 100, 20, 100), minutes) == ("combination", 0)

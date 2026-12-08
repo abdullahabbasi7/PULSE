@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.core.platform_admin import owner_engine
 from app.modules.finance.ai.anomaly import Rec, features, rule_hits
-from app.modules.finance.ai.receipt import Row, amounts_in, find_date
+from app.modules.finance.ai.receipt import Row, amounts_in, find_date, find_vendor, train
 from tests.test_attendance import _staff
 from tests.test_bookings import _booking
 
@@ -46,6 +46,13 @@ def test_entries_need_a_party_and_payments_link_to_the_booking_client(client, ne
     assert _entry(client, owner, entry_date=(date.today() + timedelta(days=5)).isoformat()).status_code == 422
     assert _entry(client, owner, amount="0").status_code == 422
 
+
+
+def test_bank_transfer_keeps_bank_name_and_charges(client, new_company):
+    owner, _ = new_company()
+    e = _ok(_entry(client, owner, method="bank_transfer", bank_name="Meezan Bank", bank_charges="25"))
+    assert e["bank_name"] == "Meezan Bank" and float(e["bank_charges"]) == 25
+    assert _entry(client, owner, bank_charges="-5").status_code == 422
 
 def test_balances_statement_and_reminder(client, new_company):
     owner, _ = new_company()
@@ -158,6 +165,36 @@ def test_receipt_text_rules():
     assert find_date([Row(["Date:03/12/2026Inv#4471"], 0, 1)]) == date(2026, 12, 3)
     assert find_date([Row(["18-May-26 7:36 PM"], 0, 1)]) == date(2026, 5, 18)
 
+
+def test_transfer_slip_amount_is_not_the_reference_number():
+    """A Raast transfer slip as the OCR model read it (names changed). The reference number
+    497618 is not money; the amount is the PKR 500 under "Amount sent", sent to the payee."""
+    lines = [["TransactionSuccessful"], ["Amountsent"], ["PKR500"], ["27Nov202611:08PM"], ["Sending from"],
+             ["ALIRAZA"], ["ALI-ASAANACCOUNT"], ["PK*******5001"], ["Sendingto"], ["SaraMalik"], ["Raast"], ["NayaPay"],
+             ["Purpose", "OTHERS"], ["Transaction Fee", "PKRO"], ["Transaction Ref No.", "497618"]]
+    rows = [Row(t, i / (len(lines) - 1), 1.5 if i == 2 else 1.0) for i, t in enumerate(lines)]
+    fields = train(n_train=600, n_test=10).extract(rows)
+    assert fields.total == 500 and fields.confidence > 0.6
+    assert fields.date == date(2026, 11, 27) and fields.currency == "PKR"
+    assert find_vendor(rows) == "Sara Malik"  # the payee, not "Transaction Successful"
+    assert amounts_in("PK*******5001") == [] and amounts_in("27 Nov 2026 11:08 PM") == []
+    assert fields.payee == "Sara Malik" and fields.payer == "Aliraza Ali"  # money out vs money in
+    assert fields.method == "bank_transfer" and fields.reference == "497618"
+    assert (fields.payer_bank, fields.payee_bank, fields.bank_charges) == (None, "NayaPay", 0.0)
+    assert (fields.payer_account, fields.payee_account) == ("5001", None)  # the payee's account line was not in this OCR
+
+
+
+def test_transfer_direction_follows_who_sent_it():
+    from app.modules.finance.ai.receipt import transfer_direction
+
+    us = ["Royal Caterers", "Sana Malik"]
+    assert transfer_direction("ROYALCATERERS", "Hassan Masood", None, None, us, set())[0] == "out"
+    assert transfer_direction("Sana  Malik", "Hassan Masood", None, None, us, set())[0] == "out"
+    assert transfer_direction("Hassan Masood", "Royal Caterers Pvt Ltd", None, None, us, set())[0] == "in"
+    assert transfer_direction("Hassan Masood", "Bilal Traders", None, None, us, set())[0] == "in"  # not us: money in
+    assert transfer_direction("Ali Raza", "Bilal", "5001", None, us, {"5001"})[0] == "out"  # our account
+    assert transfer_direction(None, None, None, None, us, set()) == (None, None)  # shop bill: unchanged
 
 def _receipt_photo() -> str:
     font = ImageFont.load_default(size=24)

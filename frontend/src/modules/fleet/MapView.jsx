@@ -42,6 +42,14 @@ function vehicleIcon(name, stale, colour) {
 // paths:    [{points: [[lat, lng], ...], colour, dashed}]
 // onPick:   called with {lat, lng} when the map is clicked (place picker)
 // picked:   {lat, lng} to show as a pin
+// Map tiles come through our own API (backend/app/modules/fleet/tiles.py). The backend
+// fetches them from OpenStreetMap with a proper User-Agent, falls back to Esri, and caches
+// them, so no API key is needed and a Codespace isn't blocked. Set VITE_MAP_TILE_URL to load
+// tiles straight from another provider instead.
+const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || '/api/v1/fleet/tiles/{z}/{x}/{y}.png'
+const TILE_ATTRIBUTION =
+  'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &middot; Tiles: OpenStreetMap / Esri'
+
 export function MapView({ places = [], vehicles = [], paths = [], onPick, picked, className = 'h-[420px]', fit = 'auto' }) {
   const box = useRef(null)
   const map = useRef(null)
@@ -53,9 +61,9 @@ export function MapView({ places = [], vehicles = [], paths = [], onPick, picked
 
   useEffect(() => {
     const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView(DEFAULT_CENTRE, 12)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: TILE_ATTRIBUTION,
     }).addTo(m)
     m.on('click', (e) => pickRef.current?.({ lat: Number(e.latlng.lat.toFixed(6)), lng: Number(e.latlng.lng.toFixed(6)) }))
     layer.current = L.layerGroup().addTo(m)

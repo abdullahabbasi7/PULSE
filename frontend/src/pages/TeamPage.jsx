@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
-import { Alert, Avatar, Badge, Button, Card, CONTROL, Field, Modal, PageHeader, PasswordStrength, SelectField, Skeleton, useFormGuard, useToast } from '../components/ui/index.js'
+import { Alert, Avatar, Badge, Button, Card, CONTROL, CONTROL_INLINE, Field, Modal, PageHeader, PasswordStrength, SelectField, Skeleton, useFormGuard, useToast } from '../components/ui/index.js'
 import { Icon } from '../layout/icons.jsx'
 import { api, errorText } from '../lib/api.js'
 import { isStrong } from '../lib/passwordRules.js'
@@ -123,12 +123,12 @@ function MemberRow({ member, isSelf, canEdit, canReset, onChanged, onReset }) {
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
         {editable ? (
-          <div className="relative">
+          <div className="relative shrink-0">
             <select
               aria-label={`Role for ${member.full_name}`}
-              className={`${CONTROL} w-36 appearance-none py-2 pr-9`}
+              className={`${CONTROL_INLINE} w-36 appearance-none py-2 pr-9`}
               value={member.role}
               disabled={busy}
               onChange={(event) => patch({ role: event.target.value }, `${member.full_name} is now ${ROLE_LABELS[event.target.value]}`)}
@@ -150,7 +150,7 @@ function MemberRow({ member, isSelf, canEdit, canReset, onChanged, onReset }) {
         </Badge>
 
         {canReset && !isSelf && (
-          <Button variant="ghost" size="sm" onClick={() => onReset(member)}>
+          <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => onReset(member)}>
             <Icon name="lock" className="h-4 w-4" />
             Reset password
           </Button>
@@ -159,6 +159,7 @@ function MemberRow({ member, isSelf, canEdit, canReset, onChanged, onReset }) {
           <Button
             variant={member.is_active ? 'danger' : 'secondary'}
             size="sm"
+            className="whitespace-nowrap sm:ml-0 ml-auto"
             loading={busy}
             onClick={() =>
               patch(

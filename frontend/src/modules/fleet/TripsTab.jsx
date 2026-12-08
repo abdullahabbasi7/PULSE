@@ -7,9 +7,9 @@ import { useApi, query } from '../../lib/useApi.js'
 import { addDays, clockTime, formatDate } from '../../lib/format.js'
 import { MapView } from './MapView.jsx'
 import { StopStatus, TripStatus, windowText } from './shared.jsx'
-import { BLANK_STOP, StopsEditor, stopBody } from './StopsEditor.jsx'
+import { BLANK_STOP, StopsEditor, stopBody, windowProblem } from './StopsEditor.jsx'
 
-function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved }) {
+function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved, onPlaceAdded }) {
   const depot = places.find((p) => p.kind === 'depot')
   const [form, setForm] = useState(null)
   const [stops, setStops] = useState([{ ...BLANK_STOP }])
@@ -35,6 +35,11 @@ function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved }
   async function save() {
     if (stops.some((s) => !s.place_id)) {
       setError('Choose a place for every stop.')
+      return
+    }
+    const badWindow = stops.findIndex((st) => windowProblem(st))
+    if (badWindow >= 0) {
+      setError(`Stop ${badWindow + 1}: "Arrive before" must be later than "Arrive after". Fix the time shown in red.`)
       return
     }
     setBusy(true)
@@ -74,7 +79,7 @@ function NewTripModal({ open, onClose, day, vehicles, places, drivers, onSaved }
         <Field id="t_notes" label="Notes" value={current.notes} onChange={set('notes')} />
       </div>
       <h3 className="mb-2 mt-5 text-sm font-semibold text-ink-800">Stops, in order</h3>
-      <StopsEditor stops={stops} setStops={setStops} places={places} bookings={bookings.data || []} />
+      <StopsEditor stops={stops} setStops={setStops} places={places} bookings={bookings.data || []} onPlaceAdded={onPlaceAdded} />
       <div className="mt-4">
         <Alert key={error}>{error}</Alert>
       </div>
@@ -234,6 +239,7 @@ export function TripsTab({ tz, today, vehicles, places, drivers }) {
         vehicles={vehicles.data || []}
         places={places.data || []}
         drivers={drivers.data || []}
+        onPlaceAdded={(p) => places.setData([...(places.data || []), p])}
         onSaved={(trip) => {
           toast(trip.warnings.length ? 'Trip saved, with a timing warning' : 'Trip saved')
           if (trip.trip_date !== day) setDay(trip.trip_date)

@@ -14,6 +14,16 @@ from app.core.config import settings
 ACCESS = "access"
 REFRESH = "refresh"
 
+# A new random id each time the server starts. Every token carries it, so after a restart
+# old tokens no longer work and everyone has to sign in again (settings.logout_on_restart).
+# Runs with one server process; with several workers, set LOGOUT_ON_RESTART=false.
+BOOT_ID = uuid.uuid4().hex[:16]
+
+
+def _check_boot(claims: dict) -> None:
+    if settings.logout_on_restart and claims.get("boot") != BOOT_ID:
+        raise jwt.InvalidTokenError("Signed in before the server restarted")
+
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
 _SCRYPT_P = 1
@@ -71,6 +81,7 @@ def create_token(
         "iat": now,
         "exp": now + expires,
         "jti": uuid.uuid4().hex,
+        "boot": BOOT_ID,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
@@ -101,7 +112,8 @@ PLATFORM = "platform"
 def create_platform_token(admin_id: uuid.UUID) -> str:
     """Token for the PULSE platform console. It has no company and is refused by company routes."""
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(admin_id), "type": PLATFORM, "iat": now, "exp": now + timedelta(hours=8), "jti": uuid.uuid4().hex}
+    payload = {"sub": str(admin_id), "type": PLATFORM, "iat": now, "exp": now + timedelta(hours=8), "jti": uuid.uuid4().hex,
+               "boot": BOOT_ID}
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
@@ -109,6 +121,7 @@ def decode_platform_token(token: str) -> dict:
     claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm], options={"require": ["sub", "type", "exp"]})
     if claims.get("type") != PLATFORM:
         raise jwt.InvalidTokenError("Wrong token type")
+    _check_boot(claims)
     uuid.UUID(claims["sub"])
     return claims
 
@@ -123,6 +136,7 @@ def decode_token(token: str, expected_type: str) -> dict:
     )
     if claims.get("type") != expected_type:
         raise jwt.InvalidTokenError("Wrong token type")
+    _check_boot(claims)
     uuid.UUID(claims["sub"])
     uuid.UUID(claims["cid"])
     return claims

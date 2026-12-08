@@ -67,6 +67,12 @@ export function EntryDetail({ entryId, currency, onClose, onChanged, onEdit }) {
             <Info label="Money">{entry.direction === 'in' ? 'In' : 'Out'} · {entry.method.replace('_', ' ')}</Info>
             <Info label="Event">{entry.booking_label || '—'}</Info>
             <Info label="Reference">{entry.reference || '—'}</Info>
+            {(entry.bank_name || entry.bank_charges != null) && (
+              <Info label="Bank">
+                {entry.bank_name || '—'}
+                {entry.bank_charges != null && ` · charges ${Number(entry.bank_charges).toLocaleString()}`}
+              </Info>
+            )}
             <Info label="Recorded by">{entry.submitted_by_name}</Info>
             <Info label="Description" wide>{entry.description || '—'}</Info>
             {entry.void_reason && <Info label="Why it was voided" wide>{entry.void_reason}</Info>}

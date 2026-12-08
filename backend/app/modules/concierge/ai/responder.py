@@ -157,7 +157,16 @@ def answer_question(text: str, intent: str, language: str, search: Callable[[str
     return answer, chosen, "retrieval"
 
 
-def respond(
+def respond(text: str, details: dict, **kwargs) -> Decision:
+    """Decide the reply. A salaam is always returned first, even when the message also asks
+    something ("salam, gold package ka rate?" -> "Wa alaikum assalam! ...")."""
+    d = _respond(text, details, **kwargs)
+    if d.reply and not d.opt_out:
+        d.reply = replies.with_salaam_back(text, d.language, d.reply)
+    return d
+
+
+def _respond(
     text: str,
     details: dict,
     *,
@@ -175,6 +184,11 @@ def respond(
         return Decision(language=language, reply=replies.say("opted_out", language), opt_out=True, details=details)
 
     prediction = intents.predict(text)
+    if replies.is_greeting(text):
+        # Bare greetings are decided by rule, so a retrained model can never send a salaam to staff.
+        prediction = {"intent": "greeting", "confidence": 1.0, "alternatives": []}
+    elif replies.is_closing(text):
+        prediction = {"intent": "thanks_bye", "confidence": 1.0, "alternatives": []}
     intent, confidence = prediction["intent"], prediction["confidence"]
     d = Decision(language=language, intent=intent, confidence=confidence, alternatives=prediction["alternatives"],
                  details=dict(details))
@@ -187,13 +201,13 @@ def respond(
     parts: list[str] = []
 
     if intent == "greeting" and confidence >= min_confidence:
-        parts.append(replies.say("welcome", language, company=company))
+        parts.append(replies.greeting_reply(text, language, company))
         if welcome_note:
             parts.append(welcome_note)
         d.reply = "\n\n".join(parts)
         return d
     if intent == "thanks_bye" and confidence >= min_confidence:
-        d.reply = replies.say("thanks", language)
+        d.reply = replies.closing_reply(text, language)
         return d
 
     # Event details (FR44.8).

@@ -201,3 +201,21 @@ def first_come_baseline(
             route.drive_minutes += matrix[at[v]][0]
         route.end_minutes = free[v] + (matrix[at[v]][0] if return_to_depot and route.stops else 0)
     return Plan(routes, unassigned, sum(r.drive_minutes for r in routes), late, "first-come baseline")
+
+
+def why_unassigned(depot: tuple[float, float], vehicles: list[PlanVehicle], stop: PlanStop, minutes) -> tuple[str, int]:
+    """The main reason a stop could not be fitted, checked in order:
+
+    * ("capacity", biggest_kg): its load is more than the biggest vehicle can carry;
+    * ("too_early", drive_min): even driving straight there from the depot arrives after the window ends;
+    * ("combination", 0): it fits on its own, but not together with the other stops and windows.
+    """
+    caps = [v.capacity_kg for v in vehicles]
+    if stop.load_kg and caps and all(caps):
+        biggest = max(caps)
+        if stop.load_kg > biggest:
+            return "capacity", biggest
+    drive = round(minutes([haversine_km(depot[0], depot[1], stop.lat, stop.lng)])[0])
+    if stop.window_end is not None and drive > stop.window_end:
+        return "too_early", drive
+    return "combination", 0

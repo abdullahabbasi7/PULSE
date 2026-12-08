@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session, require_roles
@@ -130,7 +130,8 @@ class _Names:
     def out(self, e: LedgerEntry) -> EntryOut:
         return EntryOut(
             id=e.id, entry_date=e.entry_date, kind=e.kind, kind_label=KIND_LABELS[e.kind], direction=e.direction,
-            amount=e.amount, method=e.method, reference=e.reference, description=e.description, booking_id=e.booking_id,
+            amount=e.amount, method=e.method, reference=e.reference, description=e.description, bank_name=e.bank_name,
+            bank_charges=e.bank_charges, booking_id=e.booking_id,
             booking_label=self.bookings.get(e.booking_id) if e.booking_id else None, client_id=e.client_id,
             staff_id=e.staff_id, party_name=e.party_name, party=self.party(e), receipt_id=e.receipt_id, ocr_used=e.ocr_used,
             status=e.status, submitted_by=e.submitted_by, submitted_by_name=self.users.get(e.submitted_by),
@@ -225,7 +226,8 @@ def _score(session: Session, entry: LedgerEntry, names: _Names | None = None) ->
         received = _received(session, [booking.id]).get(booking.id, ZERO)
         if entry.status != "posted":
             received += entry.amount
-        overpaid = float(received / booking.quoted_amount) - 1 if booking.quoted_amount > 0 else 0.0
+        billed = booking.quoted_amount + (booking.loss_charge or ZERO)  # quote plus any breakage charge
+        overpaid = float(received / billed) - 1 if billed > 0 else 0.0
     created = entry.created_at or datetime.now(timezone.utc)
     names = names or _Names(session, [entry])
     rec = anomaly_ai.Rec(
@@ -495,6 +497,49 @@ def my_claims(session: Session = Depends(get_session), user: User = Depends(requ
 
 # ---------------------------------------------------------------- receipts (OCR)
 
+def _transfer_direction(session: Session, user: User, fields) -> tuple[str | None, str | None]:
+    """Who is "us" on a transfer slip: the company name, the names of its people, and the accounts
+    it used on earlier scanned transfers (our account is the sender on money out, the receiver on money in)."""
+    if not (fields.payer or fields.payee):
+        return None, None
+    names = [session.get(Company, user.company_id).name]
+    names += list(session.scalars(select(User.full_name).where(User.company_id == user.company_id)))
+    rows = session.execute(
+        select(LedgerEntry.direction, LedgerReceipt.ocr).join(LedgerReceipt, LedgerReceipt.id == LedgerEntry.receipt_id)
+        .where(LedgerEntry.status != "void")
+    ).all()
+    accounts = {(ocr or {}).get("payer_account" if d == "out" else "payee_account") for d, ocr in rows} - {None}
+    return receipt_ai.transfer_direction(fields.payer, fields.payee, fields.payer_account, fields.payee_account, names, accounts)
+
+
+def _own_bank(session: Session, direction: str, on_receipt: str | None, account: str | None) -> tuple[str | None, str | None]:
+    """The company's bank for a scanned transfer, in this order:
+    1. named on the receipt in text;
+    2. the bank saved on an earlier entry whose receipt showed the same account (last digits);
+    3. the bank on the company's latest bank transfer in the same direction.
+    Bank apps often show their own name only as a logo, so 2 and 3 learn it from the user."""
+    if on_receipt:
+        return on_receipt, "receipt"
+    if account:
+        # Our account is the sender on money out and the receiver on money in, in this scan and in earlier ones.
+        bank = session.scalar(
+            select(LedgerEntry.bank_name).join(LedgerReceipt, LedgerReceipt.id == LedgerEntry.receipt_id)
+            .where(LedgerEntry.bank_name.is_not(None), LedgerEntry.status != "void",
+                   or_(and_(LedgerEntry.direction == "out", LedgerReceipt.ocr["payer_account"].astext == account),
+                       and_(LedgerEntry.direction == "in", LedgerReceipt.ocr["payee_account"].astext == account)))
+            .order_by(LedgerEntry.created_at.desc()).limit(1)
+        )
+        if bank:
+            return bank, "account"
+    bank = session.scalar(
+        select(LedgerEntry.bank_name)
+        .where(LedgerEntry.bank_name.is_not(None), LedgerEntry.direction == direction, LedgerEntry.status != "void",
+               LedgerEntry.method.in_(("bank_transfer", "mobile_wallet")))
+        .order_by(LedgerEntry.created_at.desc()).limit(1)
+    )
+    return (bank, "recent") if bank else (None, None)
+
+
 @router.post("/receipts/scan", response_model=ScanOut)
 def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: User = Depends(require_roles(*EVERYONE))) -> ScanOut:
     """Read a receipt photo and suggest the fields; the user checks them before saving (FR45.11 to FR45.14)."""
@@ -506,7 +551,8 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
     try:
         fields = get_receipt_reader().read(image)
         found = {"total": fields.total, "date": fields.date.isoformat() if fields.date else None, "vendor": fields.vendor,
-                 "currency": fields.currency, "kind": fields.kind, "confidence": fields.confidence, "text": fields.text}
+                 "currency": fields.currency, "kind": fields.kind, "confidence": fields.confidence, "text": fields.text,
+                 "payer_account": fields.payer_account, "payee_account": fields.payee_account}
     except receipt_ai.OcrUnavailable as error:
         fields, found = None, {"error": str(error)}
     receipt = LedgerReceipt(id=uuid.uuid4(), company_id=user.company_id, image=jpeg, ocr=found, uploaded_by=user.id)
@@ -517,13 +563,26 @@ def scan_receipt(body: ScanIn, session: Session = Depends(get_session), user: Us
                        kind="other_expense", confidence=0.0, text=["The receipt reader is not installed; enter the amounts by hand."],
                        seconds=0.0)
     today = company_today(session, user.company_id)
+    direction, why = _transfer_direction(session, user, fields)
+    kind = fields.kind
+    if direction == "in":
+        kind = "other_income"
+    elif direction == "out" and kind == "other_income":
+        kind = "other_expense"
+    bank_out, source_out = _own_bank(session, "out", fields.payer_bank, fields.payer_account)
+    bank_in, source_in = _own_bank(session, "in", fields.payee_bank, fields.payee_account)
     return ScanOut(
         receipt_id=receipt.id,
         total=Decimal(str(round(fields.total, 3))) if fields.total else None,
         date=fields.date if fields.date and fields.date <= today + timedelta(days=1) else None,
         vendor=fields.vendor, currency=fields.currency,
         currency_matches=(fields.currency == currency) if fields.currency else None,
-        kind=fields.kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
+        kind=kind, confidence=fields.confidence, text=fields.text, seconds=fields.seconds,
+        direction=direction, direction_reason=why,
+        payer=fields.payer, payee=fields.payee, method=fields.method, reference=fields.reference,
+        payer_bank=fields.payer_bank, payee_bank=fields.payee_bank,
+        bank_out=bank_out, bank_in=bank_in, bank_source_out=source_out, bank_source_in=source_in,
+        bank_charges=Decimal(str(fields.bank_charges)) if fields.bank_charges is not None else None,
     )
 
 
@@ -570,7 +629,7 @@ def _phone_digits(phone: str | None) -> str | None:
 def balances(only_due: bool = False, session: Session = Depends(get_session), user: User = Depends(require_roles(*FIN))) -> list[Balance]:
     """What each client has paid against the quote, with a reminder to copy or send (FR45.19, FR45.20)."""
     bookings = list(session.scalars(
-        select(Booking).where(Booking.quoted_amount.is_not(None), Booking.quoted_amount > 0, Booking.status != "cancelled")
+        select(Booking).where(or_(Booking.quoted_amount > 0, Booking.loss_charge > 0), Booking.status != "cancelled")
         .order_by(Booking.event_date)
     ))
     received = _received(session, [b.id for b in bookings])
@@ -581,7 +640,9 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
     out = []
     for b in bookings:
         got = received.get(b.id, ZERO)
-        due = b.quoted_amount - got
+        quoted = b.quoted_amount or ZERO
+        charge = b.loss_charge or ZERO  # broken or lost items billed from Inventory
+        due = quoted + charge - got
         state = "paid" if due == 0 else "overpaid" if due < 0 else "unpaid" if got <= 0 else "part_paid"
         if only_due and due <= 0:
             continue
@@ -589,7 +650,8 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
         reminder = url = None
         if due > 0 and client:
             when = "was" if b.event_date < today else "is"
-            reminder = (f"Dear {client.name}, a balance of {currency} {due:,.2f} {when} due for your "
+            extra = f" (including {currency} {charge:,.2f} for broken or lost items)" if charge > 0 else ""
+            reminder = (f"Dear {client.name}, a balance of {currency} {due:,.2f}{extra} {when} due for your "
                         f"{b.event_type.replace('_', ' ')} on {b.event_date:%d %b %Y}. "
                         f"Thank you for choosing {company.name if company else 'us'}.")
             if digits := _phone_digits(client.phone):
@@ -597,7 +659,7 @@ def balances(only_due: bool = False, session: Session = Depends(get_session), us
         out.append(Balance(
             booking_id=b.id, booking_label=_booking_label(b, client), client_name=client.name if client else "—",
             client_phone=client.phone if client else None, event_date=b.event_date, status=b.status,
-            quoted=b.quoted_amount, received=got, due=max(due, ZERO), state=state,
+            quoted=quoted, loss_charge=charge, loss_charge_note=b.loss_charge_note, received=got, due=max(due, ZERO), state=state,
             overdue=due > 0 and b.event_date < today, reminder=reminder, whatsapp_url=url,
         ))
     return out
