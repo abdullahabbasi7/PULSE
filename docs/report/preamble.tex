@@ -145,3 +145,5 @@
 \AtBeginEnvironment{longtable}{\singlespacing}
 \AtBeginEnvironment{tabular}{\singlespacing}
 \renewcommand*{\bibfont}{\small}
+% Headings after the front matter (References, appendices) are left-aligned like the chapters
+\newcommand{\leftheadings}{\titleformat{name=\chapter,numberless}[block]{\normalfont\LARGE\bfseries\raggedright}{}{0pt}{}}
