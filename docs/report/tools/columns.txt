@@ -1,0 +1,299 @@
+alembic_version|version_num|character varying|32||||NO|character varying(32)
+attendance_logs|id|uuid|||||NO|uuid
+attendance_logs|company_id|uuid|||||NO|uuid
+attendance_logs|staff_id|uuid|||||NO|uuid
+attendance_logs|kind|text|||||NO|text
+attendance_logs|logged_at|timestamp with time zone||||now()|NO|timestamp with time zone
+attendance_logs|booking_id|uuid|||||YES|uuid
+attendance_logs|site|text|||||YES|text
+attendance_logs|method|text|||||NO|text
+attendance_logs|match_score|real||24|||YES|real
+attendance_logs|liveness_score|real||24|||YES|real
+attendance_logs|note|text|||||YES|text
+attendance_logs|recorded_by|uuid|||||YES|uuid
+attendance_logs|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+booking_history|id|uuid|||||NO|uuid
+booking_history|company_id|uuid|||||NO|uuid
+booking_history|booking_id|uuid|||||NO|uuid
+booking_history|actor_id|uuid|||||YES|uuid
+booking_history|action|text|||||NO|text
+booking_history|detail|text|||||YES|text
+booking_history|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+bookings|id|uuid|||||NO|uuid
+bookings|company_id|uuid|||||NO|uuid
+bookings|client_id|uuid|||||NO|uuid
+bookings|event_type|text|||||NO|text
+bookings|event_date|date|||||NO|date
+bookings|start_time|time without time zone|||||YES|time without time zone
+bookings|end_time|time without time zone|||||YES|time without time zone
+bookings|venue|text|||||NO|text
+bookings|guest_count|integer||32|0||NO|integer
+bookings|menu|text|||||YES|text
+bookings|package|text|||||YES|text
+bookings|add_ons|text|||||YES|text
+bookings|quoted_amount|numeric||14|2||YES|numeric(14,2)
+bookings|status|text||||'inquiry'::text|NO|text
+bookings|progress|text||||'scheduled'::text|NO|text
+bookings|inquiry_text|text|||||YES|text
+bookings|notes|text|||||YES|text
+bookings|created_by|uuid|||||YES|uuid
+bookings|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+bookings|updated_at|timestamp with time zone||||now()|NO|timestamp with time zone
+clients|id|uuid|||||NO|uuid
+clients|company_id|uuid|||||NO|uuid
+clients|name|text|||||NO|text
+clients|phone|text|||||YES|text
+clients|email|text|||||YES|text
+clients|address|text|||||YES|text
+clients|notes|text|||||YES|text
+clients|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+companies|id|uuid|||||NO|uuid
+companies|name|text|||||NO|text
+companies|phone|text|||||YES|text
+companies|address|text|||||YES|text
+companies|city|text|||||YES|text
+companies|logo_url|text|||||YES|text
+companies|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+companies|timezone|text||||'Asia/Karachi'::text|NO|text
+companies|status|text||||'pending'::text|NO|text
+companies|reviewed_at|timestamp with time zone|||||YES|timestamp with time zone
+companies|reviewed_by|uuid|||||YES|uuid
+companies|review_note|text|||||YES|text
+concierge_settings|id|uuid|||||NO|uuid
+concierge_settings|company_id|uuid|||||NO|uuid
+concierge_settings|enabled|boolean||||true|NO|boolean
+concierge_settings|auto_reply|boolean||||true|NO|boolean
+concierge_settings|webhook_key|text|||||NO|text
+concierge_settings|verify_token|text|||||NO|text
+concierge_settings|phone_number_id|text|||||YES|text
+concierge_settings|display_phone|text|||||YES|text
+concierge_settings|access_token|text|||||YES|text
+concierge_settings|app_secret|text|||||YES|text
+concierge_settings|welcome_note|text|||||YES|text
+concierge_settings|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+concierge_settings|updated_at|timestamp with time zone||||now()|NO|timestamp with time zone
+conversation_messages|id|uuid|||||NO|uuid
+conversation_messages|company_id|uuid|||||NO|uuid
+conversation_messages|conversation_id|uuid|||||NO|uuid
+conversation_messages|direction|text|||||NO|text
+conversation_messages|sender|text|||||NO|text
+conversation_messages|staff_id|uuid|||||YES|uuid
+conversation_messages|text|text|||||NO|text
+conversation_messages|language|text|||||YES|text
+conversation_messages|intent|text|||||YES|text
+conversation_messages|intent_confidence|real||24|||YES|real
+conversation_messages|analysis|jsonb|||||YES|jsonb
+conversation_messages|wa_message_id|text|||||YES|text
+conversation_messages|delivery|text||||'received'::text|NO|text
+conversation_messages|delivery_error|text|||||YES|text
+conversation_messages|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+conversations|id|uuid|||||NO|uuid
+conversations|company_id|uuid|||||NO|uuid
+conversations|channel|text||||'whatsapp'::text|NO|text
+conversations|client_phone|text|||||NO|text
+conversations|client_name|text|||||YES|text
+conversations|client_id|uuid|||||YES|uuid
+conversations|status|text||||'bot'::text|NO|text
+conversations|handoff_reason|text|||||YES|text
+conversations|assigned_to|uuid|||||YES|uuid
+conversations|language|text|||||YES|text
+conversations|details|jsonb||||'{}'::jsonb|NO|jsonb
+conversations|opted_out|boolean||||false|NO|boolean
+conversations|unread|integer||32|0|0|NO|integer
+conversations|booking_id|uuid|||||YES|uuid
+conversations|last_message_at|timestamp with time zone||||now()|NO|timestamp with time zone
+conversations|last_client_message_at|timestamp with time zone|||||YES|timestamp with time zone
+conversations|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+face_embeddings|id|uuid|||||NO|uuid
+face_embeddings|company_id|uuid|||||NO|uuid
+face_embeddings|staff_id|uuid|||||NO|uuid
+face_embeddings|embedding|bytea|||||NO|bytea
+face_embeddings|quality|real||24|||YES|real
+face_embeddings|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+finance_settings|id|uuid|||||NO|uuid
+finance_settings|company_id|uuid|||||NO|uuid
+finance_settings|currency|text|||||NO|text
+finance_settings|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+fleet_places|id|uuid|||||NO|uuid
+fleet_places|company_id|uuid|||||NO|uuid
+fleet_places|name|text|||||NO|text
+fleet_places|kind|text||||'venue'::text|NO|text
+fleet_places|address|text|||||YES|text
+fleet_places|lat|double precision||53|||NO|double precision
+fleet_places|lng|double precision||53|||NO|double precision
+fleet_places|is_active|boolean||||true|NO|boolean
+fleet_places|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+fleet_positions|id|uuid|||||NO|uuid
+fleet_positions|company_id|uuid|||||NO|uuid
+fleet_positions|vehicle_id|uuid|||||NO|uuid
+fleet_positions|trip_id|uuid|||||YES|uuid
+fleet_positions|driver_id|uuid|||||YES|uuid
+fleet_positions|lat|double precision||53|||NO|double precision
+fleet_positions|lng|double precision||53|||NO|double precision
+fleet_positions|accuracy_m|double precision||53|||YES|double precision
+fleet_positions|speed_kmh|double precision||53|||YES|double precision
+fleet_positions|heading|double precision||53|||YES|double precision
+fleet_positions|source|text|||||NO|text
+fleet_positions|recorded_at|timestamp with time zone|||||NO|timestamp with time zone
+fleet_positions|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+fleet_stops|id|uuid|||||NO|uuid
+fleet_stops|company_id|uuid|||||NO|uuid
+fleet_stops|trip_id|uuid|||||NO|uuid
+fleet_stops|seq|integer||32|0||NO|integer
+fleet_stops|place_id|uuid|||||NO|uuid
+fleet_stops|booking_id|uuid|||||YES|uuid
+fleet_stops|purpose|text||||'deliver'::text|NO|text
+fleet_stops|load_kg|integer||32|0|0|NO|integer
+fleet_stops|window_start|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|window_end|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|service_minutes|integer||32|0|15|NO|integer
+fleet_stops|planned_arrival|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|eta|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|arrived_at|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|departed_at|timestamp with time zone|||||YES|timestamp with time zone
+fleet_stops|status|text||||'pending'::text|NO|text
+fleet_stops|note|text|||||YES|text
+fleet_stops|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+fleet_trips|id|uuid|||||NO|uuid
+fleet_trips|company_id|uuid|||||NO|uuid
+fleet_trips|vehicle_id|uuid|||||NO|uuid
+fleet_trips|driver_id|uuid|||||NO|uuid
+fleet_trips|start_place_id|uuid|||||NO|uuid
+fleet_trips|trip_date|date|||||NO|date
+fleet_trips|planned_start|timestamp with time zone|||||NO|timestamp with time zone
+fleet_trips|status|text||||'planned'::text|NO|text
+fleet_trips|started_at|timestamp with time zone|||||YES|timestamp with time zone
+fleet_trips|ended_at|timestamp with time zone|||||YES|timestamp with time zone
+fleet_trips|cancel_reason|text|||||YES|text
+fleet_trips|planned_minutes|integer||32|0||YES|integer
+fleet_trips|planned_km|double precision||53|||YES|double precision
+fleet_trips|from_plan|boolean||||false|NO|boolean
+fleet_trips|notes|text|||||YES|text
+fleet_trips|created_by|uuid|||||YES|uuid
+fleet_trips|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+fleet_vehicles|id|uuid|||||NO|uuid
+fleet_vehicles|company_id|uuid|||||NO|uuid
+fleet_vehicles|name|text|||||NO|text
+fleet_vehicles|plate_number|text|||||NO|text
+fleet_vehicles|kind|text||||'van'::text|NO|text
+fleet_vehicles|capacity_kg|integer||32|0||YES|integer
+fleet_vehicles|default_driver_id|uuid|||||YES|uuid
+fleet_vehicles|tracker_key|text|||||YES|text
+fleet_vehicles|notes|text|||||YES|text
+fleet_vehicles|is_active|boolean||||true|NO|boolean
+fleet_vehicles|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+inventory_items|id|uuid|||||NO|uuid
+inventory_items|company_id|uuid|||||NO|uuid
+inventory_items|name|text|||||NO|text
+inventory_items|category|text|||||NO|text
+inventory_items|unit|text||||'pcs'::text|NO|text
+inventory_items|total_quantity|integer||32|0||NO|integer
+inventory_items|min_quantity|integer||32|0|0|NO|integer
+inventory_items|condition_note|text|||||YES|text
+inventory_items|qr_token|text|||||NO|text
+inventory_items|is_active|boolean||||true|NO|boolean
+inventory_items|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+item_movements|id|uuid|||||NO|uuid
+item_movements|company_id|uuid|||||NO|uuid
+item_movements|item_id|uuid|||||NO|uuid
+item_movements|booking_id|uuid|||||NO|uuid
+item_movements|direction|text|||||NO|text
+item_movements|quantity|integer||32|0||NO|integer
+item_movements|damaged|integer||32|0|0|NO|integer
+item_movements|note|text|||||YES|text
+item_movements|recorded_by|uuid|||||YES|uuid
+item_movements|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+kb_entries|id|uuid|||||NO|uuid
+kb_entries|company_id|uuid|||||NO|uuid
+kb_entries|kind|text|||||NO|text
+kb_entries|title|text|||||NO|text
+kb_entries|body|text|||||NO|text
+kb_entries|is_active|boolean||||true|NO|boolean
+kb_entries|created_by|uuid|||||YES|uuid
+kb_entries|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+kb_entries|updated_at|timestamp with time zone||||now()|NO|timestamp with time zone
+kb_passages|id|uuid|||||NO|uuid
+kb_passages|company_id|uuid|||||NO|uuid
+kb_passages|entry_id|uuid|||||NO|uuid
+kb_passages|position|integer||32|0||NO|integer
+kb_passages|text|text|||||NO|text
+kb_passages|embedding|USER-DEFINED|||||NO|vector(1024)
+kb_passages|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+ledger_entries|id|uuid|||||NO|uuid
+ledger_entries|company_id|uuid|||||NO|uuid
+ledger_entries|entry_date|date|||||NO|date
+ledger_entries|kind|text|||||NO|text
+ledger_entries|direction|text|||||NO|text
+ledger_entries|amount|numeric||16|3||NO|numeric(16,3)
+ledger_entries|method|text||||'cash'::text|NO|text
+ledger_entries|reference|text|||||YES|text
+ledger_entries|description|text|||||YES|text
+ledger_entries|booking_id|uuid|||||YES|uuid
+ledger_entries|client_id|uuid|||||YES|uuid
+ledger_entries|staff_id|uuid|||||YES|uuid
+ledger_entries|party_name|text|||||YES|text
+ledger_entries|receipt_id|uuid|||||YES|uuid
+ledger_entries|ocr_used|boolean||||false|NO|boolean
+ledger_entries|status|text||||'posted'::text|NO|text
+ledger_entries|submitted_by|uuid|||||NO|uuid
+ledger_entries|reviewed_by|uuid|||||YES|uuid
+ledger_entries|reviewed_at|timestamp with time zone|||||YES|timestamp with time zone
+ledger_entries|review_note|text|||||YES|text
+ledger_entries|void_reason|text|||||YES|text
+ledger_entries|anomaly_score|double precision||53|||YES|double precision
+ledger_entries|anomaly_reasons|jsonb||||'[]'::jsonb|NO|jsonb
+ledger_entries|anomaly_status|text||||'none'::text|NO|text
+ledger_entries|anomaly_reviewed_by|uuid|||||YES|uuid
+ledger_entries|anomaly_reviewed_at|timestamp with time zone|||||YES|timestamp with time zone
+ledger_entries|anomaly_note|text|||||YES|text
+ledger_entries|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+ledger_entries|updated_at|timestamp with time zone||||now()|NO|timestamp with time zone
+ledger_history|id|uuid|||||NO|uuid
+ledger_history|company_id|uuid|||||NO|uuid
+ledger_history|entry_id|uuid|||||NO|uuid
+ledger_history|actor_id|uuid|||||YES|uuid
+ledger_history|action|text|||||NO|text
+ledger_history|detail|text|||||YES|text
+ledger_history|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+ledger_receipts|id|uuid|||||NO|uuid
+ledger_receipts|company_id|uuid|||||NO|uuid
+ledger_receipts|image|bytea|||||NO|bytea
+ledger_receipts|ocr|jsonb|||||YES|jsonb
+ledger_receipts|uploaded_by|uuid|||||YES|uuid
+ledger_receipts|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+platform_admins|id|uuid|||||NO|uuid
+platform_admins|email|text|||||NO|text
+platform_admins|full_name|text|||||NO|text
+platform_admins|password_hash|text|||||NO|text
+platform_admins|is_active|boolean||||true|NO|boolean
+platform_admins|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+staff_members|id|uuid|||||NO|uuid
+staff_members|company_id|uuid|||||NO|uuid
+staff_members|full_name|text|||||NO|text
+staff_members|designation|text||||'Staff'::text|NO|text
+staff_members|phone|text|||||YES|text
+staff_members|daily_wage|numeric||12|2|0|NO|numeric(12,2)
+staff_members|user_id|uuid|||||YES|uuid
+staff_members|face_consent|boolean||||false|NO|boolean
+staff_members|face_enrolled_at|timestamp with time zone|||||YES|timestamp with time zone
+staff_members|is_active|boolean||||true|NO|boolean
+staff_members|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+users|id|uuid|||||NO|uuid
+users|company_id|uuid|||||NO|uuid
+users|full_name|text|||||NO|text
+users|email|text|||||NO|text
+users|password_hash|text|||||NO|text
+users|role|text|||||NO|text
+users|is_active|boolean||||true|NO|boolean
+users|created_at|timestamp with time zone||||now()|NO|timestamp with time zone
+users|phone|text|||||YES|text
+users|failed_logins|integer||32|0|0|NO|integer
+users|locked_until|timestamp with time zone|||||YES|timestamp with time zone
+users|password_changed_at|timestamp with time zone||||now()|NO|timestamp with time zone
+users|avatar|text|||||YES|text
+users|job_title|text|||||YES|text
+bookings|loss_charge|numeric||14|2|0|NO|numeric(14,2)
+bookings|loss_charge_note|text|||||YES|text
+inventory_items|replacement_cost|numeric||12|2||YES|numeric(12,2)
+ledger_entries|bank_name|text|||||YES|text
+ledger_entries|bank_charges|numeric||16|3||YES|numeric(16,3)

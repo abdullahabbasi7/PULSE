@@ -1,0 +1,14 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{u}{:User}
+\newinst[2.6]{ui}{:React app}
+\newinst[2.6]{api}{:Auth API}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{u}{enter email or mobile, password}{ui}{dashboard}
+ \begin{call}{ui}{POST /auth/login}{api}{access + refresh token}
+  \begin{call}{api}{find account (normalised phone)}{db}{user, company status}\end{call}
+  \begin{callself}{api}{check lock, company active}{ok}\end{callself}
+  \begin{callself}{api}{verify scrypt hash}{ok}\end{callself}
+  \begin{call}{api}{reset failed\_logins}{db}{}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

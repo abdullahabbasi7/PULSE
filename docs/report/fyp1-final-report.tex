@@ -1,0 +1,31 @@
+% PULSE FYP-I final report. Build: latexmk -pdf fyp1-final-report.tex
+\documentclass[12pt,a4paper,oneside]{report}
+\input{preamble}
+\input{results-m456}
+\input{revisions}
+\newcommand{\docterm}{Fall 2026}
+\begin{document}
+\pagenumbering{gobble}
+\input{frontmatter/titlepage}
+\input{frontmatter/declaration}
+\clearpage\pagenumbering{roman}\setcounter{page}{2}
+\pagestyle{plain}
+\input{frontmatter/overview}
+\input{frontmatter/dedication}
+\input{frontmatter/acknowledgment}
+\input{frontmatter/revision}
+\tableofcontents
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage\pagenumbering{arabic}\pagestyle{headings}
+\leftheadings
+\input{chapters/ch1-introduction}
+\input{chapters/ch2-background}
+\input{chapters/ch3-srs}
+\input{chapters/ch4-sds}
+\input{chapters/ch5-interfaces}
+\leftheadings
+\printbibliography[heading=bibintoc,title={References}]
+\end{document}

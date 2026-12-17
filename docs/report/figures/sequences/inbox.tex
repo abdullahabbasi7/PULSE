@@ -1,0 +1,23 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{s}{:Staff / Manager}
+\newinst[2.6]{ui}{:Inbox}
+\newinst[2.6]{api}{:Concierge API}
+\newinst[2.6]{db}{:PostgreSQL}
+\newinst[2.6]{wa}{:WhatsApp}
+\begin{call}{s}{open waiting chat}{ui}{history with analysis}
+ \begin{call}{ui}{GET /conversations/\{id\}}{api}{messages}
+  \begin{call}{api}{select, mark read}{db}{rows}\end{call}
+ \end{call}
+\end{call}
+\begin{call}{s}{type reply}{ui}{sent}
+ \begin{call}{ui}{POST /conversations/\{id\}/reply}{api}{status: staff}
+  \mess{api}{send message}{wa}
+  \begin{call}{api}{store message, assign}{db}{}\end{call}
+ \end{call}
+\end{call}
+\begin{call}{s}{review details, create booking}{ui}{booking link}
+ \begin{call}{ui}{POST /conversations/\{id\}/booking}{api}{booking (inquiry)}
+  \begin{call}{api}{match or add client, insert booking}{db}{id}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

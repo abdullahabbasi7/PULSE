@@ -1,0 +1,14 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{d}{:Driver}
+\newinst[2.6]{api}{:Finance API}
+\newinst[2.6]{db}{:PostgreSQL}
+\newinst[2.6]{a}{:Accounts}
+\begin{call}{d}{POST /finance/claims (receipt, amount)}{api}{claim: pending}
+ \begin{call}{api}{insert entry (pending), score}{db}{id}\end{call}
+\end{call}
+\begin{call}{a}{POST /entries/\{id\}/review (approve)}{api}{entry: posted}
+ \begin{callself}{api}{reviewer is not the claimant}{ok}\end{callself}
+ \begin{call}{api}{update status, add history}{db}{}\end{call}
+\end{call}
+\begin{call}{d}{GET /finance/claims/mine}{api}{status: posted}\end{call}
+\end{sequencediagram}

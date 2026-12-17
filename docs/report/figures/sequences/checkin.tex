@@ -1,0 +1,17 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{s}{:Staff}
+\newinst[2.6]{ui}{:Kiosk}
+\newinst[2.6]{api}{:Attendance API}
+\newinst[2.6]{ai}{:YuNet + SFace}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{s}{look, then turn head}{ui}{``Name checked in at 09:02''}
+ \begin{call}{ui}{POST /attendance/check (3--12 frames)}{api}{result}
+  \begin{call}{api}{detect face per frame}{ai}{landmarks}\end{call}
+  \begin{callself}{api}{liveness: nose shift vs eyes}{passed}\end{callself}
+  \begin{call}{api}{embed frontal + turned}{ai}{embeddings}\end{call}
+  \begin{call}{api}{load company gallery}{db}{embeddings}\end{call}
+  \begin{callself}{api}{best match >= 0.40, margin 0.05}{staff id}\end{callself}
+  \begin{call}{api}{insert attendance log}{db}{logged\_at}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

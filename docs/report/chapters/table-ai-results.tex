@@ -1,0 +1,14 @@
+\begin{table}[H]
+\centering\small
+\caption{Results of the AI Components of Modules 1--6}\label{tab:airesults}
+\begin{tabular}{P{2.4cm}P{5.6cm}P{5.8cm}}
+\hline\hline
+\textbf{Component} & \textbf{Technique} & \textbf{Result on held-out data}\\ \hline
+M1 inquiry reader & TF-IDF word and character features with logistic regression (event type); maximum-entropy BIO tagger (entities) & 98.6\% of fields correct on 20 handwritten English and Roman Urdu messages; event type 100\% and entity F1-score 0.997 on 800 generated messages\\
+M2 equipment predictor & Gradient-boosted regression trees, one per item category, trained on 4,000 simulated events & Weighted error 5.9\% on 1,000 test events, against 31.2\% for the rule of thumb (81\% lower)\\
+M3 face check-in & YuNet detection, SFace embeddings with cosine matching, head-turn liveness & Registered faces recognised in tests; still photographs held to the camera rejected by the liveness check; false acceptance rate to be measured on real staff in FYP-II\\
+M4 concierge & \MfourTechnique & \MfourResult\\
+M5 receipt reader and anomaly detector & \MfiveTechnique & \MfiveResult\\
+M6 routing and arrival estimates & \MsixTechnique & \MsixResult\\ \hline
+\end{tabular}
+\end{table}

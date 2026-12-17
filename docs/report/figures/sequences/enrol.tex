@@ -1,0 +1,20 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{m}{:Manager}
+\newinst[2.6]{ui}{:Camera screen}
+\newinst[2.6]{api}{:Attendance API}
+\newinst[2.6]{ai}{:YuNet + SFace}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{sdblock}{Loop}{for each of four poses}
+\begin{call}{ui}{POST /attendance/pose}{api}{pose held?}
+ \begin{call}{api}{detect, landmarks}{ai}{yaw, pitch}\end{call}
+\end{call}
+\end{sdblock}
+\begin{call}{m}{register}{ui}{face registered}
+ \begin{call}{ui}{POST /staff/\{id\}/enroll (3--6 photos)}{api}{photos used, consistency}
+  \begin{call}{api}{consent recorded?}{db}{yes}\end{call}
+  \begin{call}{api}{quality check, embed}{ai}{128-d embeddings}\end{call}
+  \begin{call}{api}{compare with other staff}{db}{gallery}\end{call}
+  \begin{call}{api}{store embeddings only}{db}{}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

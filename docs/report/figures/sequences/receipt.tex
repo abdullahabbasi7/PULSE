@@ -1,0 +1,22 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{a}{:Accounts}
+\newinst[2.6]{ui}{:Ledger screen}
+\newinst[2.6]{api}{:Finance API}
+\newinst[2.6]{ocr}{:Receipt reader}
+\newinst[2.6]{iso}{:Anomaly model}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{a}{photo of receipt}{ui}{suggested fields}
+ \begin{call}{ui}{POST /finance/receipts/scan}{api}{total, date, supplier}
+  \begin{callself}{api}{re-encode JPEG, strip EXIF}{image}\end{callself}
+  \begin{call}{api}{PP-OCRv4 + total ranker}{ocr}{fields}\end{call}
+  \begin{call}{api}{store receipt}{db}{receipt id}\end{call}
+ \end{call}
+\end{call}
+\begin{call}{a}{check and save}{ui}{entry (flagged or not)}
+ \begin{call}{ui}{POST /finance/entries}{api}{entry}
+  \begin{call}{api}{company history for type, party}{db}{rows}\end{call}
+  \begin{call}{api}{score features}{iso}{score, reasons}\end{call}
+  \begin{call}{api}{insert entry + history}{db}{id}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

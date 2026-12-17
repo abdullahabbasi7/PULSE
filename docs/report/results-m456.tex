@@ -1,0 +1,9 @@
+% Techniques and results of Modules 4-6, from each module's evaluation document
+% (docs/m4-concierge/evaluation.md, docs/m5-finance-ledger.md, docs/m6-fleet/evaluation.md).
+\newcommand{\pending}[1]{\textcolor{red}{[pending: #1]}}
+\newcommand{\MfourTechnique}{Rule-based language detection; TF-IDF with logistic regression for ten intents; retrieval over the company's knowledge base with hashed n-gram and concept vectors in pgvector; Module 1 reader for event details}
+\newcommand{\MfourResult}{Intent accuracy 0.889 (macro F1 0.894) against 0.689 for a keyword baseline; language detection 1.00; right entry first for 91.2\% of questions (hit@3 1.00, MRR 0.956); median reply time 25 ms}
+\newcommand{\MfiveTechnique}{PP-OCRv4 through ONNX Runtime with a learned ranker for the total and rules for date and supplier; Isolation Forest (300 trees, 8 currency-free features) plus three rules}
+\newcommand{\MfiveResult}{On 100 generated receipt photos: total 83\%, date 94\%, supplier 92\%, about 0.4 s each on a CPU. On 16,841 simulated entries with 337 anomalies: precision, recall and F1 0.80, against F1 0.56 for the forest alone and 0.20 for a ``3 times the median'' rule}
+\newcommand{\MsixTechnique}{Gradient-boosted travel-time model for arrival estimates; OR-Tools routing with time windows and capacities}
+\newcommand{\MsixResult}{Arrival-time error 2.48 min against 12.78 min for a fixed 30 km/h (4,000 simulated trips). On 100 simulated days: 323 against 404 driving minutes a day (20.2\% less) and 93.0\% against 85.4\% of stops inside their window, compared with first-come planning}

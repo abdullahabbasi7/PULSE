@@ -1,0 +1,118 @@
+\chapter{Test Plan}\label{ch:testplan}
+
+Testing in PULSE has two jobs. It checks that each requirement in Chapter~\ref{ch:srs} is met, and it catches regressions when a new increment changes code that earlier modules depend on. Most checks are automated with pytest. They run against a real PostgreSQL 16 database with row-level security switched on and call the API the same way the web app does. A mocked database would hide the faults we most need to find, because company isolation is enforced by PostgreSQL and not by the Python code alone \cite{myers2011}.
+
+The AI components need a second kind of check. A unit test shows that a model loads and returns an answer of the right shape, but not that the answer is good. For that, each model is scored on held-out data against a simple baseline, as Breck et al.\ recommend for machine learning systems \cite{breck2017mltest}. The scores are in Table~\ref{tab:airesults}.
+
+In the tables, ``Pass'' means the test was run and passed, ``Fail'' means it was run and did not meet the requirement, and ``Planned'' means it is designed but not yet run. The last step of each automated case names the test function that carries it out.
+
+\paragraph{Test environment and latest run.} Ubuntu 24.04, Python 3.13, PostgreSQL 16 with pgvector, FastAPI served by uvicorn with one worker, on a cloud machine with no GPU. The final run on 7 December 2026 used the merged code of Modules 1--6 with the fixes made that day (migrations up to \texttt{0012\_loss\_charges}): 134 of 136 test cases passed. The two failures, the attendance wage export and the live event board, are faults in the tests rather than the system. Both tests take ``today'' from the machine's clock in UTC, while the system uses the company's own time zone (Pakistan, UTC+5), so between 19:00 and 24:00 UTC the two dates differ. The same tests passed in the run at 16:00 UTC that day. The fix, taking the date in the company's time zone, is planned.
+
+\section{Unit Testing}\label{sec:unittest}
+
+Unit tests check one function or one endpoint at a time. Pure functions such as the inquiry reader, the pose judge and the receipt rules are tested directly; endpoints are tested through the FastAPI test client, each with its own small set of data.
+
+Table~\ref{tab:ut-platform} covers the platform base: sign-up and sign-in, password rules, account locking and role checks.
+
+\begin{testtable}{Unit Test Cases for the Platform Base}{tab:ut-platform}
+UT-01 & Verify sign-up and sign-in & 1.~Submit a workspace request.\newline 2.~Approve it.\newline 3.~Sign in and open the profile.\newline {\footnotesize Test: \tn{test_signup_login_and_me}} & New company and owner with a strong password & Tokens issued only after approval; profile shows the owner and company & Pass\\
+UT-02 & Refuse weak passwords & 1.~Sign up with weak passwords.\newline 2.~Sign up with a strong one.\newline {\footnotesize Test: \tn{test_signup_rejects_weak_password}} & Common passwords; passwords built from the user's own name or email & 422 ``not strong enough''; strong password accepted & Pass\\
+UT-03 & Lock account after repeated failures & 1.~Enter a wrong password five times.\newline 2.~Enter the right password.\newline {\footnotesize Test: \tn{test_account_locks_after_repeated_wrong_passwords}} & The same wrong password each time & First four 401; fifth and the next correct one 423 (locked) & Pass\\
+\end{testtable}
+
+Table~\ref{tab:ut-m12} covers the inquiry reader, bookings and the inventory of Modules 1 and 2, including the loss charges and the predictor's adjustment added in December.
+
+\begin{testtable}{Unit Test Cases for Modules 1 and 2}{tab:ut-m12}
+UT-04 & Read booking details from a message (FR22) & 1.~Paste an inquiry into the reader.\newline 2.~Check the fields returned.\newline {\footnotesize Test: \tn{test_inquiry_reader_fills_booking_details}} & English and Roman Urdu inquiries & Event type, date, guests, venue and phone extracted & Pass\\
+UT-05 & Warn of a venue clash (FR25) & 1.~Save a booking.\newline 2.~Save another at the same hall and time.\newline {\footnotesize Test: \tn{test_clash_warning_for_same_venue_and_time}} & Two overlapping bookings & Clash warning on the second & Pass\\
+UT-06 & Send out and return stock (FR31--33) & 1.~Send 450 plates out.\newline 2.~Return 430 with 12 broken; record 8 lost.\newline 3.~Try to over-send and over-return.\newline {\footnotesize Test: \tn{test_scan_out_and_back_with_reconciliation}} & 500 plates & Over-quantity refused with 409; reconciliation 450/430/12/8/0; stock 480 & Pass\\
+UT-07 & Charge the client for broken and lost pieces (FR33) & 1.~Return plates with 4 broken and 6 lost.\newline 2.~Charge without a price, then set a price of 450 and charge.\newline 3.~Charge again.\newline {\footnotesize Test: \tn{test_charge_client_for_broken_and_lost_pieces}} & Item with no price, then 450 per piece & Refused with 409 while unpriced; charge 4,500 with a note; second charge does not double it & Pass\\
+\end{testtable}
+
+Table~\ref{tab:ut-m3} covers face registration, the pose guide and matching in Module 3.
+
+\begin{testtable}{Unit Test Cases for Module 3}{tab:ut-m3}
+UT-08 & Apply the match and liveness rules (FR38--39) & 1.~Match embeddings near and far from the threshold.\newline 2.~Judge yaw series with and without a head turn.\newline {\footnotesize Test: \tn{test_liveness_and_matching_rules}} & Synthetic embeddings and yaw series & Match only at 0.40 or above with a 0.05 margin; still face fails liveness & Pass\\
+UT-09 & Need consent and refuse duplicates (FR37) & 1.~Register a face without consent.\newline 2.~Register the same face for a second person.\newline 3.~Send a blank image.\newline {\footnotesize Test: \tn{test_enrolment_needs_consent_and_rejects_duplicates}} & Fixture photos & 409 without consent; 409 naming the enrolled person; 422 when no face is found & Pass\\
+\end{testtable}
+
+Table~\ref{tab:ut-m4} covers language and intent detection and the safety rules of the concierge in Module 4.
+
+\begin{testtable}{Unit Test Cases for Module 4}{tab:ut-m4}
+UT-10 & Treat a bare salaam as a greeting (FR44.5) & 1.~Send greetings in several spellings.\newline 2.~Send ``kya hal ha''.\newline {\footnotesize Test: \tn{test_salaam_alone_is_always_a_greeting}} & ``aoa'', ``salam'', Urdu script & Intent greeting; reply starts with the salaam; no passage searched & Pass\\
+UT-11 & Hand over an unknown question (FR44.10) & 1.~Ask a question the knowledge base does not cover.\newline {\footnotesize Test: \tn{test_unknown_question_is_handed_to_staff_not_guessed}} & Uncovered question & No automatic answer; conversation waits for staff with the reason & Pass\\
+\end{testtable}
+
+Table~\ref{tab:ut-m5} covers the ledger rules and the receipt reader of Module 5, including bank transfer slips.
+
+\begin{testtable}{Unit Test Cases for Module 5}{tab:ut-m5}
+UT-12 & Keep the ledger append-only (FR45.6--45.7) & 1.~Manager tries to void.\newline 2.~Owner voids with a reason.\newline 3.~API role tries to delete.\newline {\footnotesize Test: \tn{test_void_keeps_the_entry_and_history_is_append_only}} & One bill of 9,000 & 403 for the manager; entry kept as void with full history; delete refused by PostgreSQL & Pass\\
+UT-13 & Read the amount from a transfer slip (FR45.11) & 1.~Read a Raast slip with a reference number.\newline 2.~Check masked accounts and dates.\newline {\footnotesize Test: \tn{test_transfer_slip_amount_is_not_the_reference_number}} & Slip for PKR 500, reference 497618 & Amount 500, date 27 Nov 2026, payee named; reference not read as money & Pass\\
+\end{testtable}
+
+Table~\ref{tab:ut-m6} covers vehicles, trips, arrival and the route planner of Module 6.
+
+\begin{testtable}{Unit Test Cases for Module 6}{tab:ut-m6}
+UT-14 & Arrive automatically within 150 m (FR46.7) & 1.~Send a position 1 km away, then 90 m away.\newline {\footnotesize Test: \tn{test_auto_arrival_inside_geofence}} & Two positions & Only the nearer marks the stop arrived & Pass\\
+UT-15 & Explain unfitted stops (FR46.16) & 1.~Plan a stop heavier than any vehicle and one whose window has closed.\newline {\footnotesize Test: \tn{test_planner_explains_why_a_stop_was_not_fitted}} & 10,000 kg load; past window & Reasons ``capacity'' and ``too early'' & Pass\\
+\end{testtable}
+
+\section{Integration Testing}\label{sec:integrationtest}
+
+Integration tests check that modules work together through the database and the API. Table~\ref{tab:it-flow} covers data passing from one module to another.
+
+\begin{testtable}{Integration Test Cases for Data Flow Between Modules}{tab:it-flow}
+IT-01 & Concierge creates a booking (M4 to M1) & 1.~Client sends event details over several messages.\newline 2.~Staff create the booking.\newline 3.~Create it again.\newline {\footnotesize Test: \tn{test_event_details_are_collected_then_turned_into_a_booking}} & Roman Urdu wedding inquiry, 400 guests & Booking in ``inquiry'' with client and guests; history shows the concierge; second attempt 409 & Pass\\
+IT-02 & Loss charge reaches the bill (M2 to M5) & 1.~Charge broken and lost pieces.\newline 2.~Open client balances.\newline {\footnotesize Test: \tn{test_charge_client_for_broken_and_lost_pieces}} & Charge of 4,500 & Charge shown as owed on top of the quote & Pass\\
+IT-03 & Face check-in feeds wages (M3 to M5) & 1.~Register, check in, check out.\newline 2.~Export days and wages.\newline {\footnotesize Test: \tn{test_face_check_in_out_sheet_and_wage_export}} & Fixture faces & Sheet and CSV list days present and pay & Pass at 16:00 UTC; Fail after 19:00 UTC (test date)\\
+IT-04 & Starting a trip marks the event dispatched (M6 to M1) & 1.~Start a trip linked to a booking.\newline {\footnotesize Test: \tn{test_trip_lifecycle_and_driver_screen}} & One trip & Booking shows ``dispatched'' on the live board & Pass\\
+\end{testtable}
+
+Table~\ref{tab:it-access} covers isolation between companies and between company and platform accounts.
+
+\begin{testtable}{Integration Test Cases for Isolation and Access}{tab:it-access}
+IT-05 & Companies cannot see each other's data & 1.~Create two companies with the same names.\newline 2.~Read and change the other's rows by ID.\newline {\footnotesize Test: \tn{test_companies_cannot_see_each_others_data}} and the isolation test in every module & Two companies & Only own rows listed; other IDs return 404 & Pass\\
+IT-06 & Keep company and platform tokens apart & 1.~Use each token type on the other's routes.\newline {\footnotesize Test: \tn{test_platform_tokens_are_refused_by_company_routes}} & Both token types & 401 both ways & Pass\\
+\end{testtable}
+
+\section{System Testing}\label{sec:systemtest}
+
+System tests check the whole platform against the non-functional requirements of Section~\ref{sec:nfr}. Response times were measured on 7 December 2026 against the running API with the demonstration data, by a script that sends real HTTP requests; each list route was called 30 times.
+
+Table~\ref{tab:st-security} covers security and privacy.
+
+\begin{testtable}{System Test Cases for Security and Privacy}{tab:st-security}
+ST-01 & Separate data in the database & 1.~Connect as the API's role.\newline 2.~Set each company in turn and count other companies' rows in every tenant table.\newline 3.~Query with no company set. & 86 companies, 23 tables & 0 foreign rows in 1,978 checks; 0 rows with no company & Pass\\
+ST-02 & API role cannot change company status & 1.~Update a company's status by SQL as the API role.\newline {\footnotesize Test: \tn{test_app_role_cannot_write_company_status}} & One company & Refused by PostgreSQL & Pass\\
+ST-03 & Delete face data on withdrawal & 1.~Switch consent off.\newline {\footnotesize Test: \tn{test_withdrawing_consent_deletes_face_data}} & Enrolled staff & Face data removed; shown as not enrolled & Pass\\
+\end{testtable}
+
+Table~\ref{tab:st-performance} covers response times and load.
+
+\begin{testtable}{System Test Cases for Performance}{tab:st-performance}
+ST-04 & Ordinary requests under 1 s & 1.~Call 12 list and dashboard routes 30 times each. & Demo company & 95th percentile under 1,000 ms & Pass (largest 33 ms)\\
+ST-05 & Concierge reply under 1 s without an LLM & 1.~Send 20 client messages. & Rate question & Under 1,000 ms & Pass (43 ms)\\
+ST-06 & Face check-in under 2 s & 1.~Time detection and embedding for 6 frames. & 512$\times$512 photo, CPU & Under 2,000 ms & Pass (206 ms, network excluded)\\
+ST-07 & 100 users at once & 1.~Send 10, 30 and then 100 booking-list requests together. & Demo company & All under 1 s & Fail at 100 (see text); 10 and 30 at once: 95th percentile 152 and 389 ms\\
+ST-08 & Map update within 2 s & 1.~Drive a test route with a phone on 4G.\newline 2.~Time each position to the map. & Real phone & Under 2 s & Planned\\
+\end{testtable}
+
+ST-07 is a real failure. With 100 requests at once, 35 returned an error and the rest waited about 30 seconds. FastAPI runs ordinary route functions on a pool of 40 threads, but the database connection pool holds only 15 connections. Once every thread is waiting for a connection, the threads that would hand connections back cannot run, and requests sit until the 30-second pool timeout. The fix, a larger connection pool and then asynchronous database sessions, is planned for Increment 4.
+
+Table~\ref{tab:st-accuracy} covers the accuracy of the AI components and usability.
+
+\begin{testtable}{System Test Cases for Accuracy and Usability}{tab:st-accuracy}
+ST-09 & AI models beat their baselines & 1.~Run each evaluation script on held-out data. & Data in Table~\ref{tab:airesults} & Each model better than its baseline & Pass\\
+ST-10 & Face false acceptance below 1\% & 1.~Follow the protocol in Section~\ref{sec:far}. & Staff of a partner firm & FAR below 1\% at 95\% confidence & Planned\\
+ST-11 & Usable without training & 1.~Five venue staff do a check-in, a scan-out and a booking unaided. & Real users & Each task within 2 minutes & Planned\\
+\end{testtable}
+
+\section{Face Verification Accuracy}\label{sec:far}
+
+Face check-in decides who is paid for a shift, so accepting the wrong person is the error that matters most in Module~3. It has not yet been measured on real staff, and no figure is reported here. Public face sets could not be downloaded in our build environment, and celebrity photographs would say little about staff photographed by a phone at a venue entrance. This section sets out the measurement so the result can be added once photos are collected with consent.
+
+PULSE compares a face with everyone enrolled in the company and accepts the best match only if its cosine similarity is at least 0.40 and it beats the second-best person by at least 0.05. Following ISO/IEC 19795-1 \cite{iso19795}, the false rejection rate (FRR) is the share of genuine attempts not matched to the right person, and the false acceptance rate (FAR) is the share of impostor attempts matched to anyone. An impostor attempt removes the person's own photos from the gallery and checks their probe photos against everyone else, with the same \texttt{identify()} function the check-in uses.
+
+If no false acceptance is seen in $n$ impostor attempts, the 95\% upper bound on the FAR is about $3/n$ \cite{hanley1983}, so at least 300 attempts are needed to claim a FAR below 1\%. With 30 staff, each enrolled with four poses and giving 10 probe photos at a real entrance on another day, each person's probes are tried against the other 29, giving 300 impostor and 300 genuine attempts. The photos are stored as one folder per person, \texttt{python -m scripts.measure\_far photos --enrol 4} prints FRR, FAR and the bound, and the photos are deleted afterwards. If any false acceptance is seen, the exact binomial bound will be reported instead.
+
+The head-turn liveness check already rejects a still photo held to the camera, but a replayed video of the person turning their head would pass it. This limit is recorded in Chapter~\ref{ch:conclusion}.

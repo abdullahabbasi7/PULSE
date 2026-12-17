@@ -1,0 +1,29 @@
+\chapter{Software Design Specification}\label{ch:sds}
+The Software Design Specification (SDS) turns the requirements of \srsref{} into a design that the team can build and test. \srsref{} says what PULSE must do; this chapter says how the parts of the system are arranged to do it. It gives the database design as entity-relationship diagrams, the users and their goals as use-case diagrams and use-case descriptions, and the order of messages between the browser, the API, the AI components, the database and outside services as sequence diagrams \cite{ieee1016}. It covers the platform base and Modules 1 to 6, which are the parts built in FYP-I. Modules 7 to 12 will be added to this specification in FYP-II, when their requirements are written in full.
+
+The design follows the three tiers of Figure~\ref{fig:architecture}. A React single-page application runs in the browser and talks only to the FastAPI service over a versioned REST API (\texttt{/api/v1}). The live fleet map and the driver's location stream also use WebSocket connections to the same service. Each module has its own package in the backend, with its database models, Pydantic schemas, routes and an \texttt{ai} folder for its models, and its own folder of screens in the frontend. The modules share one PostgreSQL database. Four design rules hold across all of them:
+\begin{itemize}
+  \item \textbf{One database, isolated rows.} Every table that holds a company's data has a \texttt{company\_id} column and a row-level security policy. The API connects as a restricted role that cannot bypass the policy, and each request sets the caller's company on its database session before any query runs \cite{pgrls}. Links between company tables use composite keys of \texttt{(id, company\_id)}, so a row can never point at another company's row.
+  \item \textbf{Roles checked on every route.} The signed access token names the user, the company and the role, and each route lists the roles it accepts.
+  \item \textbf{AI suggests, people decide.} Every AI output is returned as a suggestion with the evidence behind it (confidence, matched passages, reasons for a flag), and nothing that commits the company is saved until a user confirms it.
+  \item \textbf{History is kept.} Bookings, stock movements, attendance, conversations and ledger entries record who did what and when, and ledger entries are never deleted.
+\end{itemize}
+
+\section{Entity-Relationship Diagram}\label{sec:erd}
+An entity-relationship diagram (ERD) shows the things a system stores, the attributes of each one and how they relate \cite{chen1976er}. In PULSE each entity is a PostgreSQL table created by a numbered Alembic migration. Figure~\ref{fig:erd} is the ERD of the whole project: all 25 tables of the platform base and Modules 1 to 6 on one page. Each box gives the table's primary key, its foreign keys and its main attributes, and Section~\ref{sec:tables} in Chapter~\ref{ch:interfaces} lists every column with its type. The header of each box is coloured by module, so the reader can see which part of the system owns a table.
+
+The lines use crow's-foot notation. A bar marks the ``one'' end of a link, a crow's foot marks the ``many'' end, and a small circle means the link is optional (the foreign key may be empty). For example, a client has zero or more bookings, and every booking belongs to exactly one client.
+
+Every table except \texttt{platform\_admins} belongs to one company through its \texttt{company\_id} column. The wide \texttt{companies} box runs across the page, and a line joins it to each table that has no other parent. The tables below those inherit their company through their parent; their own \texttt{company\_id} is listed in the box but not drawn again. Several tables also record which user created, recorded, reviewed, drove or was assigned to a row (for example \texttt{created\_by}, \texttt{recorded\_by}, \texttt{driver\_id}). These are foreign keys to \texttt{users} and appear in the boxes, but their lines are left out, because sixteen more lines into one box would cross the rest of the diagram. With that rule the diagram has no crossing lines and no line passes behind a box; the layout was produced and checked by a script in the repository (\texttt{docs/report/tools/erd\_layout.py}).
+
+The tables group into the modules as follows. The platform base holds \texttt{platform\_admins}, \texttt{companies} and \texttt{users}. Module 1 adds \texttt{clients}, \texttt{bookings} and \texttt{booking\_history}; Module 2 adds \texttt{inventory\_items} and \texttt{item\_movements}; Module 3 adds \texttt{staff\_members}, \texttt{face\_embeddings} and \texttt{attendance\_logs}. Module 4 adds the concierge settings, the knowledge base (\texttt{kb\_entries}, \texttt{kb\_passages}) and the conversations with their messages. Module 5 adds \texttt{finance\_settings}, \texttt{ledger\_receipts}, \texttt{ledger\_entries} and \texttt{ledger\_history}, and Module 6 adds the five \texttt{fleet\_} tables. The booking is the centre of the design: equipment, attendance, conversations, ledger entries and delivery stops all point to it, which is how one event can be followed across every module.
+
+\begin{sidewaysfigure}
+\centering
+\resizebox{!}{12.8cm}{\input{figures/erd-full}}
+\caption{Entity-Relationship Diagram of PULSE (All Modules)}\label{fig:erd}\par\medskip
+\figdesc{Figure~\thefigure{} shows all 25 tables of PULSE with their keys and main attributes. The \texttt{companies} box at the top owns every company table; bookings link the event to its equipment movements, attendance, WhatsApp conversation, ledger entries and fleet stops.}
+\end{sidewaysfigure}
+
+\input{chapters/ch4-usecases}
+\input{chapters/ch4-sequences}

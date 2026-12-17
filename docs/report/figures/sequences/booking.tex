@@ -1,0 +1,21 @@
+\begin{sequencediagram}\def\unitfactor{0.8}
+\newthread{m}{:Manager}
+\newinst[2.6]{ui}{:React app}
+\newinst[2.6]{api}{:Bookings API}
+\newinst[2.6]{ai}{:Inquiry reader}
+\newinst[2.6]{db}{:PostgreSQL}
+\begin{call}{m}{paste message}{ui}{form filled, fields marked}
+ \begin{call}{ui}{POST /bookings/parse-inquiry}{api}{type, confidence, entities}
+  \begin{call}{api}{classify + tag (BIO)}{ai}{event type, spans}\end{call}
+  \begin{callself}{api}{resolve dates (company time zone)}{date}\end{callself}
+ \end{call}
+\end{call}
+\begin{call}{m}{check and save}{ui}{booking saved}
+ \begin{call}{ui}{POST /bookings/check-clashes}{api}{clashes}
+  \begin{call}{api}{same venue, overlapping time}{db}{rows}\end{call}
+ \end{call}
+ \begin{call}{ui}{POST /bookings}{api}{booking (inquiry)}
+  \begin{call}{api}{insert booking + history}{db}{id}\end{call}
+ \end{call}
+\end{call}
+\end{sequencediagram}

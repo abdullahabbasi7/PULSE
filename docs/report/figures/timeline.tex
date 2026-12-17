@@ -1,0 +1,22 @@
+% Project timeline: one column per month, September 2026 to June 2027.
+\begin{tikzpicture}[x=1.15cm,y=0.55cm,font=\scriptsize]
+\def\labw{4.4}
+\foreach \m [count=\i from 0] in {Sep,Oct,Nov,Dec,Jan,Feb,Mar,Apr,May,Jun} {
+  \draw[black!15] (\i,0.6) -- (\i,-8.4);
+  \node at (\i+0.5,0) {\m};
+}
+\draw[black!15] (10,0.6) -- (10,-8.4);
+\node at (2,1.1) {\textbf{2026}}; \node at (7.5,1.1) {\textbf{2027}};
+\draw (0,0.6) rectangle (10,-8.4);
+% bars: start and end as month offsets (day/30)
+\newcommand{\tbar}[4]{\node[anchor=east] at (0,-#1) {#2}; \fill[blue!30,draw=blue!60] (#3,-#1-0.3) rectangle (#4,-#1+0.3);}
+\newcommand{\ms}[3]{\node[anchor=east] at (0,-#1) {\itshape #2}; \fill[red!60] (#3,-#1) +(0,0.3) -- +(0.18,0) -- +(0,-0.3) -- +(-0.18,0) -- cycle;}
+\tbar{1}{Requirements \& platform base}{0}{1}
+\tbar{2}{M1--M3 (FYP-I mid)}{0.5}{2.2}
+\ms{3}{Mid-term evaluation}{2.2}
+\tbar{4}{M4--M6 \& design}{2.23}{4.5}
+\ms{5}{FYP-I final evaluation}{4.5}
+\tbar{6}{M7--M9 \& integration}{5}{7.33}
+\tbar{7}{M10--M12, testing \& report}{7.36}{9.67}
+\ms{8}{FYP-II final evaluation}{9.67}
+\end{tikzpicture}
