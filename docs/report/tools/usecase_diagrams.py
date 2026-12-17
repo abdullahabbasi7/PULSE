@@ -133,7 +133,7 @@ UC = {
  "52": ("View Owner Reports", "to be designed in FYP-II"),
 }
 
-ACTOR = {"NO": "New company\\\\owner", "PA": "Platform\\\\administrator", "CU": "Company user", "OW": "Owner",
+ACTOR = {"NO": "New company\\\\owner", "PA": "Platform\\\\administrator", "CU": "Company\\\\user", "OW": "Owner",
          "MG": "Manager", "ST": "Staff", "DR": "Driver", "AC": "Accounts", "CL": "Client",
          "WA": "WhatsApp\\\\Cloud API", "GT": "GPS tracker"}
 ACTOR_PLAIN = {k: v.replace("\\\\", " ") for k, v in ACTOR.items()}
@@ -255,9 +255,9 @@ D = {
 }
 
 # ---------------------------------------------------------------------------
-ROW = 0.95                     # vertical pitch of use cases (cm)
-COLX = [4.3, 8.5, 12.7]        # centres of the use-case columns
-EW, EH = 3.7, 0.78             # ellipse size
+ROW = 1.4                     # vertical pitch of use cases (cm)
+COLX = [4.6, 10.6, 16.6]        # centres of the use-case columns
+EW, EH = 4.3, 1.1             # ellipse size
 ACT_X = 0.0                    # actors that use the system
 GEN_X = -2.0                   # actors drawn only for generalisation
 TINY = 1e-9
@@ -313,7 +313,13 @@ def place(diag):
 
 
 def ell_point(c, toward):
-    """Point on the ellipse around c in the direction of toward."""
+    """Where a line to `toward` meets the ellipse around c: the east or west tip when the
+    other end is in another column, so fans of lines never touch a neighbouring use case;
+    the top or bottom when both are in the same column."""
+    if abs(toward[0] - c[0]) > EW / 2:
+        return (c[0] + (EW / 2 if toward[0] > c[0] else -EW / 2), c[1])
+    if abs(toward[0] - c[0]) < 0.01:
+        return (c[0], c[1] + (EH / 2 if toward[1] > c[1] else -EH / 2))
     dx, dy = toward[0] - c[0], toward[1] - c[1]
     a, b = EW / 2, EH / 2
     k = 1 / math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + TINY)
@@ -322,6 +328,8 @@ def ell_point(c, toward):
 
 def act_point(p, toward):
     # actor figure occupies about 0.5 x 1.1 cm around p
+    if abs(toward[0] - p[0]) > 1.0:
+        return (p[0] + (0.3 if toward[0] > p[0] else -0.3), p[1] - 0.04)
     dx, dy = toward[0] - p[0], toward[1] - p[1]
     k = min(abs(0.3 / dx) if dx else 9, abs(0.55 / dy) if dy else 9)
     return (p[0] + dx * k, p[1] + dy * k)
@@ -334,12 +342,12 @@ def seg_cross(a, b, c, d):
     return o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0
 
 
-def seg_hits_ellipse(a, b, c):
+def seg_hits_ellipse(a, b, c, rx=None, ry=None):
     # sample the segment; the ends are already on other shapes
     for i in range(1, 40):
         t_ = i / 40
         x, y = a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_
-        if ((x - c[0]) / (EW / 2 + 0.05)) ** 2 + ((y - c[1]) / (EH / 2 + 0.05)) ** 2 < 1:
+        if ((x - c[0]) / (rx or EW / 2 + 0.05)) ** 2 + ((y - c[1]) / (ry or EH / 2 + 0.05)) ** 2 < 1:
             return True
     return False
 
@@ -356,7 +364,7 @@ def check(name, pos, segs, act):
             if u not in k1 and seg_hits_ellipse(a, b, p):
                 bad.append(f"{name}: {k1} passes through UC{u}")
         for a_, p in act.items():
-            if a_ not in k1 and seg_hits_ellipse(a, b, p):
+            if a_ not in k1 and seg_hits_ellipse(a, b, (p[0], p[1] + 0.1), 0.35, 0.65):
                 bad.append(f"{name}: {k1} passes through actor {a_}")
     ys = sorted((p[0], p[1]) for p in pos.values())
     for i in range(len(ys)):
@@ -364,6 +372,17 @@ def check(name, pos, segs, act):
             if abs(ys[i][0] - ys[j][0]) < EW and abs(ys[i][1] - ys[j][1]) < EH:
                 bad.append(f"{name}: use cases overlap at {ys[i]}")
     return bad
+
+
+def wrap(name, width=25):
+    words, lines, cur = name.split(), [], ""
+    for w in words:
+        if cur and len(cur) + 1 + len(w) > width:
+            lines.append(cur); cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    lines.append(cur)
+    return "\\\\".join(lines)
 
 
 def f(p):
@@ -379,11 +398,11 @@ def draw(name, diag):
                "rel/.style={dashed,-{Stealth[length=4pt]}},lab/.style={font=\\tiny,fill=white,inner sep=0.5pt},"
                "gen/.style={-{Triangle[open,length=6pt,width=6pt]}}]" % (EW, EH))
     xs = [p[0] for p in pos.values()]
-    top, bot = min(p[1] for p in pos.values()) - 0.85, max(p[1] for p in pos.values()) + 0.6
+    top, bot = min(p[1] for p in pos.values()) - 1.2, max(p[1] for p in pos.values()) + 0.6
     out.append(f"\\draw[rounded corners=4pt] ({min(xs) - EW / 2 - 0.25:.3f},{-top:.3f}) rectangle ({max(xs) + EW / 2 + 0.25:.3f},{-bot:.3f});")
     out.append(f"\\node[font=\\small\\bfseries,anchor=north] at ({(min(xs) + max(xs)) / 2:.3f},{-top - 0.08:.3f}) {{PULSE}};")
     for u, p in pos.items():
-        out.append(f"\\node[ucn] at {f(p)} {{UC{u}\\\\{UC[u][0]}}};")
+        out.append(f"\\node[ucn] at {f(p)} {{\\textbf{{UC{u}}}\\\\{wrap(UC[u][0])}}};")
     for a, p in act.items():
         x, y = p[0], -p[1]
         out.append(f"\\begin{{scope}}[shift={{({x:.3f},{y + 0.12:.3f})}}]\\draw (0,0.35) circle (0.13); \\draw (0,0.22) -- (0,-0.15); "
@@ -402,16 +421,22 @@ def draw(name, diag):
         else:  # gen: child -> parent; in rows the parent is p
             s, e, lab, sty = ell_point(B, A), ell_point(A, B), None, "gen"
         segs.append(((p, c), s, e))
-        mid = ((s[0] + e[0]) / 2, (s[1] + e[1]) / 2)
+        # label near the child end, where the lines of a fan are furthest apart
+        ch, other = (e, s) if rel == "inc" else (s, e)
+        share = sum(1 for r2, p2, c2 in edges if c2 == c and r2 != "gen") > 1   # lines meet at the child
+        k = 0.7 if share else 0.2
+        mid = (ch[0] + (other[0] - ch[0]) * k, ch[1] + (other[1] - ch[1]) * k)
         out.append(f"\\draw[{sty}] {f(s)} -- {f(e)};")
         if lab:
             out.append(f"\\node[lab] at {f(mid)} {{$\\ll${lab}$\\gg$}};")
     for c, p in diag["actor_gen"]:
         s, e = act_point(act[c], act[p]), act_point(act[p], act[c])
-        if abs(act[c][0] - act[p][0]) < 0.1:      # stacked actors: leave room for the name
-            s = (s[0], s[1] - 0.05) if s[1] < e[1] else (s[0], s[1] + 0.45)
-            e = (e[0], e[1] - 0.05) if e[1] < s[1] else (e[0], e[1] + 0.45)
-            s, e = (s[0], act[c][1] + (0.75 if act[c][1] < act[p][1] else -0.6)), (e[0], act[p][1] + (-0.6 if act[c][1] < act[p][1] else 0.75))
+        if abs(act[c][0] - act[p][0]) < 0.1:      # stacked actors: from the head of one to below the name of the other
+            down = act[c][1] < act[p][1]
+            lines_c = ACTOR[c].count("\\\\") + 1
+            lines_p = ACTOR[p].count("\\\\") + 1
+            s = (act[c][0], act[c][1] + 0.5 + 0.35 * lines_c) if down else (act[c][0], act[c][1] - 0.68)
+            e = (act[p][0], act[p][1] - 0.68) if down else (act[p][0], act[p][1] + 0.5 + 0.35 * lines_p)
         segs.append(((c, p), s, e))
         out.append(f"\\draw[gen] {f(s)} -- {f(e)};")
     out.append("\\end{tikzpicture}")
