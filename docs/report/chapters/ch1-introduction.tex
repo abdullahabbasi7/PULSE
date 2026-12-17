@@ -32,7 +32,7 @@ Catering and event management depends on manual labour more than almost any othe
 
 \textbf{Alignment with Project Goals:} This is the final year project of a BS Artificial Intelligence degree, so the AI in PULSE is part of the daily work and not an extra added at the end. Every module pairs a practical function that caterers depend on with a model that takes over or improves one decision. As a result, each group member builds, trains, measures and presents a working model of their own on realistic company data.
 
-\section{Product Scope}\label{sec:scope}
+\section{Scope of the Product}\label{sec:scope}
 \textbf{Core Functionality:} PULSE handles the full operation of a company that caters and runs events away from its own premises. A new company submits a request for a workspace, and the platform team reviews it. When the request is approved, the company's owner signs in, sets up the workspace and adds the team. After that, the company's work goes through four phases, all of which the platform supports:
 \begin{itemize}
   \item \textbf{Inquiry and booking:} client messages are read and the event details pulled out of them, quotations are calculated from the company's own rates, and bookings go onto a shared calendar.
@@ -47,6 +47,7 @@ Catering and event management depends on manual labour more than almost any othe
 \centering
 \input{figures/architecture}
 \caption{System Architecture of PULSE}\label{fig:architecture}
+\figdesc{Figure~\thefigure{} shows the three layers of PULSE. Clients, field staff, office users and the PULSE team reach one FastAPI service, which signs users in and checks roles; the twelve modules sit on top of it (Modules 1--6 built, 7--12 planned), and all of them keep their data in a shared knowledge base, operations database and media store, separated by company.}
 \end{figure}
 
 \textbf{Limitations and Boundaries:} Some things are left out so that the project can be finished. PULSE runs only in a web browser; dedicated Android and iOS apps are planned for later. Payments and subscription fees are stored as records, but the system does not transfer money through banks or cards. Its accounts help run events and do not replace approved tax or payroll software. Clients do not get accounts of their own: they reach a company through its WhatsApp number and receive quotations and other documents from it, and a client web portal is left for future work. The system never commits the company to anything by itself: bookings, final prices and allocations are always approved by the company's staff. The platform team checks new companies manually before approving them, and automatic checking of business documents and of email and phone ownership is left for future work. Finally, the project covers software only. Vehicle positions come either from the location shared by the driver's phone browser or from standard GPS trackers that can be bought off the shelf.
@@ -176,14 +177,14 @@ FYP-II Final & M10 Decor Designer & M11 Client Care & M12 Owner Dashboard\\ \hli
   \item Estimate the equipment and food needed for each event more accurately than the simple method of multiplying by the number of guests.
 \end{itemize}
 
-\section{Intended Market of Product}
+\section{Targeted Market of Product}
 \textbf{Target Audience:} PULSE is meant for businesses that send food, staff and equipment to events held elsewhere: caterers, event management firms, banquet and marquee operators, decoration and tent suppliers, and corporate and institutional caterers.
 
 \textbf{Primary Users:} Inside these businesses, the platform is used by owners who want an overview of the company, managers who plan and run events, warehouse and kitchen staff, drivers, and accounts staff. Clients use it indirectly, through the company's WhatsApp number and the quotations and documents the company sends them.
 
 \textbf{Market Reach:} PULSE is not tied to one company or city; a single cloud deployment serves catering and event companies at home and abroad. Each company picks its own language, currency, time zone, menus and rates, so one platform suits a caterer in Karachi, Dubai or London. The first focus is markets with large, labour-heavy events where clients use messaging apps, such as South Asia, the Middle East and Africa.
 
-\section{Intended Users of the Product}\label{sec:users}
+\section{Product Intended Users}\label{sec:users}
 \textbf{Users:} The primary users are managers, who take bookings and plan each event; staff in the warehouse, kitchen and service, who scan equipment, check in by face and update event progress; and drivers, who follow their trips and share their location. Owners, accounts staff and the PULSE platform administrators use the system for oversight, money and company approval. Clients have no account: they reach the company on WhatsApp. \textbf{Key Features for Each User:} Table~\ref{tab:userfeatures} lists the main features used by each user group.
 
 \begin{table}[H]

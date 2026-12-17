@@ -89,10 +89,10 @@ TOP = {"platform_admins": 0, "concierge_settings": 2, "kb_entries": 3, "kb_passa
 BANNER = "companies"
 ROOTS = {c for p, c, _, _ in R if p == BANNER and c not in TOP}
 MODULE_W = 0.6
-W = 3.0           # box width (cm, before scaling)
+W = 3.45          # box width (cm, before scaling)
 LH = 0.30         # line height
 HEAD = 0.40       # header height
-CX = 3.6         # column pitch
+CX = 4.05         # column pitch
 GAPY = 0.85       # vertical gap between rows
 
 ALL = list(T)

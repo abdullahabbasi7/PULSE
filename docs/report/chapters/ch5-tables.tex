@@ -1,5 +1,5 @@
 The \texttt{companies} table (Table~\ref{tab:dd-companies}) is the root of multi-tenancy. Every other company table points to it, and its status decides whether the company's users can sign in.
-\begin{datatable}{companies Table}{tab:dd-companies}
+\begin{datatable}{Companies Table}{tab:dd-companies}
 id & Primary key (random UUID) & UUID & -- & -- & Y\\
 name & Company name & Text & -- & -- & Y\\
 phone & Mobile number, international format & Text & -- & -- & N\\
@@ -19,7 +19,7 @@ companies & reviewed\_by & Foreign (platform\_admins)\\
 \end{keytable}
 
 The \texttt{users} table (Table~\ref{tab:dd-users}) holds the accounts of a company's owner, managers, staff, drivers and accounts team, with the sign-in lock fields.
-\begin{datatable}{users Table}{tab:dd-users}
+\begin{datatable}{Users Table}{tab:dd-users}
 id & Primary key (random UUID) & UUID & -- & -- & Y\\
 company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
 full\_name & Full name & Text & -- & -- & Y\\
@@ -42,7 +42,7 @@ users & company\_id & Foreign (companies)\\
 \end{keytable}
 
 The \texttt{bookings} table (Table~\ref{tab:dd-bookings}) is the main table of Module 1. It keeps each event with its client, date, venue, guests, price and status, and since Increment 3 the charge for broken or lost equipment.
-\begin{datatable}{bookings Table}{tab:dd-bookings}
+\begin{datatable}{Bookings Table}{tab:dd-bookings}
 id & Primary key (random UUID) & UUID & -- & -- & Y\\
 company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
 client\_id & Linked client & UUID & -- & -- & Y\\
@@ -75,7 +75,7 @@ bookings & created\_by, company\_id & Foreign (users)\\
 \end{keytable}
 
 The \texttt{ledger\_entries} table (Table~\ref{tab:dd-ledger-entries}) is the append-only ledger of Module 5. Each entry names a party, may be linked to an event and carries the anomaly score and its reasons.
-\begin{datatable}{ledger\_entries Table}{tab:dd-ledger-entries}
+\begin{datatable}{Ledger Entries Table}{tab:dd-ledger-entries}
 id & Primary key (random UUID) & UUID & -- & -- & Y\\
 company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
 entry\_date & Date of the payment & Date & -- & -- & Y\\
@@ -122,7 +122,7 @@ ledger\_entries & submitted\_by, company\_id & Foreign (users)\\
 \end{keytable}
 
 The \texttt{fleet\_trips} table (Table~\ref{tab:dd-fleet-trips}) holds the trips of Module 6, each with a vehicle, a driver, a start place and the planned and actual times.
-\begin{datatable}{fleet\_trips Table}{tab:dd-fleet-trips}
+\begin{datatable}{Fleet Trips Table}{tab:dd-fleet-trips}
 id & Primary key (random UUID) & UUID & -- & -- & Y\\
 company\_id & Company the row belongs to (row-level security) & UUID & -- & -- & Y\\
 vehicle\_id & Vehicle & UUID & -- & -- & Y\\

@@ -3,7 +3,7 @@ Before designing PULSE, the team studied the products that caterers can already 
 
 The sections below first describe ten existing systems that each handle part of the catering and event workflow, and compare them with PULSE. After that come the expected use of the new system and the research behind its AI methods, the problem and its limits, a detailed account of the proposed solution, and the process model we chose for building it.
 
-\section{Existing System Description}\label{sec:existing}
+\section{Description of Existing System}\label{sec:existing}
 We judged each product by one question: how much of a catering company's working day does it really cover? The work of such a company cuts across several kinds of software: suites for catering and events, tools for clients and sales, inventory trackers, attendance systems for the workforce, and fleet trackers. We therefore picked ten systems from these categories and examined their purpose, main features and limitations for off-site catering and event management. Table~\ref{tab:comparison} summarises their features.
 
 \textbf{Caterease \cite{caterease}:} Caterease is an established package for planning catered events, used by catering firms, banquet halls, hotels and venues. Its screens run in the same order as a caterer's work, starting with the first price quoted and ending with the closing bill and the month's figures.
@@ -157,6 +157,7 @@ The training and test data for Modules 1, 2, 5 and 6 is generated or simulated, 
 \centering
 \input{figures/process-model}
 \caption{Incremental Process Model for PULSE}\label{fig:process}
+\figdesc{Figure~\thefigure{} shows the incremental model used for PULSE. The overall requirements and architecture come first; then each of the four increments goes through analysis, design, implementation and testing before it is integrated with the parts already built.}
 \end{figure}
 
 \textbf{Justification for the Chosen Model:} The incremental model fits this project for four reasons. Project complexity: twelve modules that use different AI techniques are too much to design and test in one go, but each set of three can be finished and evaluated separately. Flexibility: the requirements of later modules, such as the concierge and the decor designer, become clearer once the earlier modules have been used and reviewed, and the model lets us refine those requirements before each increment starts. Timeline: the university's mid-term and final evaluations in FYP-I and FYP-II line up with the increments, so there is a working system to demonstrate at every evaluation. Resource allocation: in each increment, each of the three team members is responsible for one module, which spreads the work evenly and lets the members work side by side on a shared platform.
