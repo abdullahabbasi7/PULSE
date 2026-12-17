@@ -158,3 +158,5 @@
 \renewcommand*{\bibfont}{\small}
 % Headings after the front matter (References, appendices) are left-aligned like the chapters
 \newcommand{\leftheadings}{\centerheadsfalse}
+% One or two sentences under every figure, below its caption ("Figure 2.1 shows ...").
+\newcommand{\figdesc}[1]{\par\vspace{3pt}{\small\leftskip=0pt\rightskip=0pt\parfillskip=0pt plus 1fil\parindent=0pt #1\par}}

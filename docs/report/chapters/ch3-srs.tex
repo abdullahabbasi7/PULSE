@@ -4,14 +4,17 @@ This chapter records what PULSE must do and how well it must do it. It holds two
 The chapter first gives the scope and audience of the specification, then the functional requirements, then the non-functional requirements grouped into quality attributes, performance, safety and other requirements. Lastly, it explains how the requirements were collected and the schedule for delivering them.
 
 \section{Introduction}
-\textbf{Purpose:} This SRS sets out the requirements of PULSE so that the development team, the supervisor and prospective users share one understanding of what is being built. The later design, the planning of each increment and the acceptance test cases all rest on it.
+This SRS sets out the requirements of PULSE so that the development team, the supervisor and prospective users share one understanding of what is being built. The later design, the planning of each increment and the acceptance test cases all rest on it.
 
-\textbf{Scope:} The specification covers the multi-tenant platform base and all twelve modules. Because the project is incremental, each group of modules is specified in full when its increment starts. The mid-term report specified the platform base and Modules 1--3 in full; this report adds the detailed requirements of Modules 4--6, which form Increment 3. Modules 7--12 are specified as far as planning needs and will be refined in FYP-II.
+\subsection{Document Scope}
+The specification covers the multi-tenant platform base and all twelve modules. Because the project is incremental, each group of modules is specified in full when its increment starts. The mid-term report specified the platform base and Modules 1--3 in full; this report adds the detailed requirements of Modules 4--6, which form Increment 3. Modules 7--12 are specified as far as planning needs and will be refined in FYP-II.
 
-\textbf{Audience:} The SRS is read by the development team, who build and test against it; the supervisor and FYP committee, who track progress; catering firms that plan to subscribe, who check the requirements against their work; and later maintainers. It is reviewed with the supervisor at every milestone. Technical design, such as the database schema, use cases and sequence diagrams, belongs to Chapter~\ref{ch:sds}.
+\subsection{Audience}
+The SRS is read by the development team, who build and test against it; the supervisor and FYP committee, who track progress; catering firms that plan to subscribe, who check the requirements against their work; and later maintainers. It is reviewed with the supervisor at every milestone. Technical design, such as the database schema, use cases and sequence diagrams, belongs to Chapter~\ref{ch:sds}.
 
 \section{Functional Requirements}\label{sec:fr}
-\textbf{Reference:} Table~\ref{tab:fr} lists the functional requirements by module. The platform base and Modules 1--3 are given in detail. FR44--FR46 summarise Modules 4--6, and Section~\ref{sec:fr456} breaks each of them down into numbered sub-requirements (for example FR45.3) so that the numbers of FR47--FR52 do not change.
+\subsection{Summary of Functional Requirements}
+\textbf{Reference:} Table~\ref{tab:fr} lists the functional requirements by module. The platform base and Modules 1--3 are given in detail. FR44--FR46 summarise Modules 4--6, and Sections~\ref{sec:fr44}--\ref{sec:fr46} break each of them down into numbered sub-requirements (for example FR45.3) so that the numbers of FR47--FR52 do not change. Counting each sub-requirement once and leaving out the three summary lines it replaces, PULSE has 107 functional requirements. Each of them has exactly one use case with the same number in Chapter~\ref{ch:sds} (FR7 is covered by UC7, FR45.3 by UC45.3), and Table~\ref{tab:trace} there links every one to the database tables it uses.
 
 \begin{reqtable}{Functional Requirements}{tab:fr}
 \reqgroup{Platform base: company approval}
@@ -62,7 +65,7 @@ FR40 & The system shall let owners and managers mark attendance manually when no
 FR41 & The system shall produce a daily attendance sheet listing present, late, absent and checked-out staff with their times and hours, based on a late time set by the user, along with a log of every check-in and how it was verified.\\
 FR42 & The system shall let owners, managers and accounts staff export days present and wages earned for a date range of up to three months as a CSV file.\\
 FR43 & The system shall delete a staff member's face embeddings when their consent is withdrawn or their profile is deactivated.\\
-\reqgroup{Modules 4--6 (detailed in Section~\ref{sec:fr456})}
+\reqgroup{Modules 4--6 (detailed in Sections~\ref{sec:fr44}--\ref{sec:fr46})}
 FR44 & The system shall reply to client inquiries on the company's WhatsApp number in several languages, including English, Urdu and Roman Urdu, using the company's own menus and terms, and shall pass the conversation to staff when it cannot answer (M4).\\
 FR45 & The system shall record client payments, supplier bills, wages, fuel and petty cash against an event and a person, read amounts from photos of receipts, and flag unusual entries (M5).\\
 FR46 & The system shall show the live position of each vehicle on a map, send every driver the next destination, and plan routes with several stops (M6).\\
@@ -125,18 +128,18 @@ FR52 & The system shall show the owner real-time indicators, the profit of every
   \item \textbf{Accessibility:} text and controls shall have enough colour contrast, every action shall be possible from the keyboard, and animations shall be turned off for users who ask for reduced motion.
 \end{itemize}
 
-\section{Requirements Gathering Techniques Used}
+\section{Requirements Gathering Techniques Applied}
 Requirements gathering, or elicitation, is the process of finding out what users and other stakeholders need from a system. Techniques include interviews, questionnaires, workshops, observation, document analysis, scenarios and prototyping, chosen to suit the project and its stakeholders. Combining them confirms requirements from more than one source and brings out needs a single technique would miss.
 
 We used three techniques to collect the requirements of PULSE. Each one is described below.
 
-\subsection{Document Analysis}
+\subsection{Technique 1: Document Analysis}
 We studied what catering and event companies publish, such as websites, menus, package descriptions and rate lists, to learn how they present and price their services. It shows that prices are usually per head with a minimum guest count, that menus are sold as packages, and that services such as drinks, decoration, canopies, stages, generators and sound systems are charged separately as add-ons. Online booking, where it exists, is usually a basic contact form that cannot record a catering order. This analysis produced the requirements for configurable menus, packages, rates and add-ons, itemised quotations, and bookings that store guest counts and add-ons.
 
-\subsection{Competitive Analysis of Existing Systems}
+\subsection{Technique 2: Competitive Analysis of Existing Systems}
 We reviewed ten commercial systems for catering, event management, inventory, workforce attendance and fleet tracking, as described in Section~\ref{sec:existing}. Their main features and limitations were noted and compared in Table~\ref{tab:comparison}. Features common to all of them, such as calendars, proposals and invoicing, became baseline requirements, and the gaps none of them fills, such as multilingual inquiry intake, equipment custody per event, face verification at changing venues and AI quantity prediction, became the requirements that set PULSE apart.
 
-\subsection{Prototyping}
+\subsection{Technique 3: Prototyping}
 Early on we built a working prototype of the platform base with company sign-up, sign-in, role-based navigation, team accounts, company settings and the layout of each module page. It let us test requirements in practice, such as which roles should see which modules, what a company needs to configure and how field screens behave on a phone, and refine them before the modules were built. The review also exposed gaps that became new requirements. Because anyone could open a workspace and start straight away, the platform team now approves every new company (FR1--FR5). Field staff often had a phone number and no work email, so sign-in by mobile number was added (FR7). Weak passwords got through, so a password policy, password suggestions and account locking followed (FR9--FR11). Companies outside Pakistan saw the wrong ``today'', so each company now has a time zone (FR18). A prototype helps most when people can react to something running more easily than they can list their needs up front \cite{sommerville2016}.
 
 \section{Time Frame}

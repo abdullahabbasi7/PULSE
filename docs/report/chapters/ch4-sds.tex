@@ -10,33 +10,20 @@ The design follows the three tiers of Figure~\ref{fig:architecture}. A React sin
 \end{itemize}
 
 \section{Entity-Relationship Diagram}\label{sec:erd}
-An entity-relationship diagram (ERD) shows the things a system stores, the attributes of each one and how they relate \cite{chen1976er}. In PULSE each entity is a PostgreSQL table, created by a numbered Alembic migration. The diagrams below show the main attributes of each table and the one-to-many links between them; Section~\ref{sec:tables} in Chapter~\ref{ch:interfaces} lists every column with its type.
+An entity-relationship diagram (ERD) shows the things a system stores, the attributes of each one and how they relate \cite{chen1976er}. In PULSE each entity is a PostgreSQL table created by a numbered Alembic migration. Figure~\ref{fig:erd} is the ERD of the whole project: all 25 tables of the platform base and Modules 1 to 6 on one page. Each box gives the table's primary key, its foreign keys and its main attributes, and Section~\ref{sec:tables} in Chapter~\ref{ch:interfaces} lists every column with its type. The header of each box is coloured by module, so the reader can see which part of the system owns a table.
 
-Every table except \texttt{companies} and \texttt{platform\_admins} belongs to one company through its \texttt{company\_id}. To keep the diagrams readable, the link from each table to \texttt{companies} is drawn only for \texttt{users}. Grey boxes are tables shown in full in another figure.
+The lines use crow's-foot notation. A bar marks the ``one'' end of a link, a crow's foot marks the ``many'' end, and a small circle means the link is optional (the foreign key may be empty). For example, a client has zero or more bookings, and every booking belongs to exactly one client.
 
-Figure~\ref{fig:erd-core} shows the platform base and Modules 1 to 3. A platform administrator reviews many companies, and each company has many users. A client has many bookings, and each booking has a history of changes, many item movements (Module 2) and many attendance logs (Module 3). A staff member may be linked to a user account and has the face embeddings made at registration. Only embeddings are stored, never photographs.
+Every table except \texttt{platform\_admins} belongs to one company through its \texttt{company\_id} column. The wide \texttt{companies} box runs across the page, and a line joins it to each table that has no other parent. The tables below those inherit their company through their parent; their own \texttt{company\_id} is listed in the box but not drawn again. Several tables also record which user created, recorded, reviewed, drove or was assigned to a row (for example \texttt{created\_by}, \texttt{recorded\_by}, \texttt{driver\_id}). These are foreign keys to \texttt{users} and appear in the boxes, but their lines are left out, because sixteen more lines into one box would cross the rest of the diagram. With that rule the diagram has no crossing lines and no line passes behind a box; the layout was produced and checked by a script in the repository (\texttt{docs/report/tools/erd\_layout.py}).
 
-\begin{figure}[H]
+The tables group into the modules as follows. The platform base holds \texttt{platform\_admins}, \texttt{companies} and \texttt{users}. Module 1 adds \texttt{clients}, \texttt{bookings} and \texttt{booking\_history}; Module 2 adds \texttt{inventory\_items} and \texttt{item\_movements}; Module 3 adds \texttt{staff\_members}, \texttt{face\_embeddings} and \texttt{attendance\_logs}. Module 4 adds the concierge settings, the knowledge base (\texttt{kb\_entries}, \texttt{kb\_passages}) and the conversations with their messages. Module 5 adds \texttt{finance\_settings}, \texttt{ledger\_receipts}, \texttt{ledger\_entries} and \texttt{ledger\_history}, and Module 6 adds the five \texttt{fleet\_} tables. The booking is the centre of the design: equipment, attendance, conversations, ledger entries and delivery stops all point to it, which is how one event can be followed across every module.
+
+\begin{sidewaysfigure}
 \centering
-\resizebox{\textwidth}{!}{\input{figures/erd-core}}
-\caption{ERD of the Platform Base and Modules 1--3}\label{fig:erd-core}
-\end{figure}
-
-Figure~\ref{fig:erd-m45} shows Modules 4 and 5. Each company has one row of concierge settings, holding the secret part of its webhook address and its WhatsApp credentials, which the API accepts but never returns. Knowledge-base entries are split into passages, and each passage carries a 1,024-number vector with an HNSW index for cosine search. A conversation belongs to one client mobile number, may be matched to a client record and may lead to one booking; its messages keep the language, intent and analysis worked out for each one. In Module 5 a ledger entry may point to a booking, a client, a staff member and a receipt, and its history records every change. The application's database role has no right to delete ledger entries or to change their history.
-
-\begin{figure}[H]
-\centering
-\resizebox{\textwidth}{!}{\input{figures/erd-m45}}
-\caption{ERD of Module 4 (Concierge) and Module 5 (Ledger)}\label{fig:erd-m45}
-\end{figure}
-
-Figure~\ref{fig:erd-m6} shows Module 6. A trip uses one vehicle and one driver, starts from a place and visits an ordered list of stops, each at a place and optionally for a booking. Positions come from the driver's phone or from a tracker fitted to the vehicle, and each one is linked to the vehicle and, while a trip is running, to the trip.
-
-\begin{figure}[H]
-\centering
-\resizebox{0.95\textwidth}{!}{\input{figures/erd-m6}}
-\caption{ERD of Module 6 (Fleet)}\label{fig:erd-m6}
-\end{figure}
+\resizebox{!}{12.8cm}{\input{figures/erd-full}}
+\caption{Entity-Relationship Diagram of PULSE (All Modules)}\label{fig:erd}\par\medskip
+\figdesc{Figure~\thefigure{} shows all 25 tables of PULSE with their keys and main attributes. The \texttt{companies} box at the top owns every company table; bookings link the event to its equipment movements, attendance, WhatsApp conversation, ledger entries and fleet stops.}
+\end{sidewaysfigure}
 
 \input{chapters/ch4-usecases}
 \input{chapters/ch4-sequences}

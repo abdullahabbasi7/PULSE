@@ -138,7 +138,8 @@ out = []
 for t, intro in DETAIL:
     tt = esc(t)
     out.append(f"The \\texttt{{{tt}}} table (Table~\\ref{{tab:dd-{t.replace('_','-')}}}) {intro}\n")
-    out.append(f"\\begin{{datatable}}{{{tt} Table}}{{tab:dd-{t.replace('_','-')}}}\n")
+    title = " ".join(w.capitalize() for w in t.split("_"))  # List of Tables entries start with a capital
+    out.append(f"\\begin{{datatable}}{{{title} Table}}{{tab:dd-{t.replace('_','-')}}}\n")
     for c, ty, ln, de, nu in cols[t]:
         desc = TABLE_NOTES.get(t, {}).get(c) or D.get(c, "")
         out.append(f"{esc(c)} & {esc(desc)} & {ty} & {ln} & {default(de)} & {'Y' if nu == 'NO' else 'N'}\\\\\n")

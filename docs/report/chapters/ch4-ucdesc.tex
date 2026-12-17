@@ -1,4 +1,4 @@
-\subsection{UC01: Request Company Workspace}\label{uc:uc01}
+\subsection{UC1: Request Company Workspace}\label{uc:uc01}
 \textbf{Actors:} Owner (of a new company). \textbf{Type:} Primary. \textbf{Requirements:} FR1, FR2.\\
 \textbf{Brief Description:} A catering or event company asks for a PULSE workspace and creates its owner account.
 
@@ -25,7 +25,7 @@
 \textbf{Exceptional Scenarios:} The database is unreachable while saving; nothing is stored and the owner is asked to try again.
 
 
-\subsection{UC03: Sign In}\label{uc:uc03}
+\subsection{UC7: Sign In}\label{uc:uc03}
 \textbf{Actors:} Owner, manager, staff, driver, accounts. \textbf{Type:} Primary. \textbf{Requirements:} FR7, FR8, FR11, FR12.\\
 \textbf{Brief Description:} A user of an approved company signs in with their email or mobile number.
 
@@ -49,7 +49,7 @@
 \textbf{Exceptional Scenarios:} The access token expires during use; it is renewed with the refresh token, and the user is signed out if renewal fails.
 
 
-\subsection{UC05: Create Booking from a Client Message}\label{uc:uc05}
+\subsection{UC21: Create or Edit Booking}\label{uc:uc05}
 \textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR20--FR25.\\
 \textbf{Brief Description:} The manager pastes a client's message, checks the details the inquiry reader found and saves a booking.
 
@@ -74,7 +74,7 @@
 \textbf{Exceptional Scenarios:} The reader's model is still loading; the form stays usable by hand.
 
 
-\subsection{UC07: Send Out and Return Equipment by QR}\label{uc:uc07}
+\subsection{UC31: Send Out Items by QR}\label{uc:uc07}
 \textbf{Actors:} Staff, manager. \textbf{Type:} Primary. \textbf{Requirements:} FR31--FR33.\\
 \textbf{Brief Description:} Warehouse staff scan items out to an event and back in after it.
 
@@ -97,7 +97,7 @@
 \textbf{Exceptional Scenarios:} The label cannot be read; the user picks the item from the list instead.
 
 
-\subsection{UC10: Check In or Out by Face}\label{uc:uc10}
+\subsection{UC38: Check In or Out by Face}\label{uc:uc10}
 \textbf{Actors:} Staff. \textbf{Type:} Primary. \textbf{Requirements:} FR38, FR39, FR41.\\
 \textbf{Brief Description:} A staff member checks in or out at any venue using a phone or laptop camera.
 
@@ -122,7 +122,7 @@
 \textbf{Exceptional Scenarios:} The camera is not available; a manager marks attendance by hand with a reason (FR40).
 
 
-\subsection{UC11: Ask the Concierge on WhatsApp}\label{uc:uc11}
+\subsection{UC44.2: Receive Client Message}\label{uc:uc11}
 \textbf{Actors:} Client; WhatsApp Cloud API. \textbf{Type:} Primary. \textbf{Requirements:} FR44.2--FR44.10.\\
 \textbf{Brief Description:} A client sends a message to the company's WhatsApp number and gets an answer from the company's own information.
 
@@ -146,7 +146,7 @@
 \textbf{Exceptional Scenarios:} The signature is invalid; the request is refused. Sending fails; the message is stored with the error.
 
 
-\subsection{UC14: Record a Ledger Entry from a Receipt}\label{uc:uc14}
+\subsection{UC45.1: Record Ledger Entry}\label{uc:uc14}
 \textbf{Actors:} Accounts, owner, manager. \textbf{Type:} Primary. \textbf{Requirements:} FR45.1--FR45.7, FR45.11--FR45.16.\\
 \textbf{Brief Description:} Accounts staff photograph a bill and save it as a ledger entry.
 
@@ -169,7 +169,7 @@
 \textbf{Exceptional Scenarios:} The image is larger than 6 MB; it is refused.
 
 
-\subsection{UC17: Plan the Day's Routes}\label{uc:uc17}
+\subsection{UC46.16: Propose Day's Routes}\label{uc:uc17}
 \textbf{Actors:} Manager, owner. \textbf{Type:} Primary. \textbf{Requirements:} FR46.16.\\
 \textbf{Brief Description:} The manager asks for the best routes for a day's deliveries and approves them.
 

@@ -1,21 +1,40 @@
 \section{Use-Case Diagram}\label{sec:ucdiagram}
-A use-case diagram shows who uses a system and what each of them uses it for, without saying how the system does it \cite{booch2005uml}. The actors of PULSE are the five company roles of FR14 (owner, manager, staff, driver and accounts), the platform administrator, the client, who has no account and reaches the company on WhatsApp, and the WhatsApp Cloud API, which delivers the client's messages. A line joins an actor to each use case they mainly start. To keep the diagrams readable, two rules are not drawn as lines: every company role can sign in (UC03), and the owner can do everything a manager or an accounts user can. An $\ll$include$\gg$ arrow marks a step that always runs as part of another use case, and an $\ll$extend$\gg$ arrow marks one that runs only in some cases.
+A use-case diagram shows who uses a system and what each of them uses it for, without saying how the system does it \cite{booch2005uml}. PULSE has one use case for every functional requirement in \srsref{}, and the use case carries the same number: FR7 is covered by UC7, FR45.3 by UC45.3. There are 107 functional requirements (FR1--FR43, FR44.1--FR44.16, FR45.1--FR45.25, FR46.1--FR46.17 and FR47--FR52), so there are 107 use cases. Table~\ref{tab:trace} at the end of this section lists them all, with the requirement each one covers, who starts it and the tables of Figure~\ref{fig:erd} it reads or writes. Every one of the 25 tables appears in that list at least once, and every use case of Modules 1 to 6 uses at least one table. The six use cases of Modules 7 to 12 have no tables yet; they will be designed in FYP-II.
 
-Figure~\ref{fig:uc-core} covers the platform base and Modules 1 to 3. Sign-in is shared by every company role. Liveness checking is always part of a face check-in. Figure~\ref{fig:uc-m456} covers Modules 4 to 6. Hand-off to staff extends the concierge conversation whenever the assistant cannot or should not answer, and every ledger entry is scored for anomalies when it is saved.
+The use cases are split over eight diagrams, one for the platform base and one for each module, because 107 ellipses do not fit legibly on one page. Inside each diagram no two lines cross and no line passes behind a use case or an actor. The actors are the five company roles of FR14 (owner, manager, staff, driver and accounts), the new company owner who asks for a workspace, the platform administrator, the client, who has no account and writes on WhatsApp, the WhatsApp Cloud API, which delivers the client's messages, and a GPS tracker fitted to a vehicle.
 
-\begin{figure}[H]
-\centering
-\resizebox{0.95\textwidth}{!}{\input{figures/usecase-core}}
-\caption{Use-Case Diagram of the Platform Base and Modules 1--3}\label{fig:uc-core}
-\end{figure}
+The diagrams use three kinds of relationship besides the plain line between an actor and a use case.
+\begin{itemize}
+  \item \textbf{Include.} A dashed arrow marked $\ll$include$\gg$ points from a use case to a step that always runs as part of it. Sign In (UC7) always opens the user's own company workspace (UC6), and every face check-in (UC38) always runs the liveness check (UC39). The included step is drawn once and can be shared: Change Own Password (UC13) and Add Team Member (UC15) both include Check Password Policy (UC9).
+  \item \textbf{Extend.} A dashed arrow marked $\ll$extend$\gg$ points from an optional step to the use case it adds to. The step only runs in some cases. Lock Account After Failures (UC11) extends Sign In only after the fifth wrong password, Read Receipt Photo (UC45.11) extends Record Ledger Entry only when the user has a photo, and Hand Off to Staff (UC44.10) extends Receive Client Message only when the assistant cannot or should not answer.
+  \item \textbf{Generalisation.} A solid line with a hollow triangle points from a special case to the general one. Between actors it means the special actor can do everything the general one can: the owner is a kind of manager, the manager is a kind of company user, and staff, drivers and accounts users are also company users, so all of them can sign in. Between use cases it means one use case is a particular form of another: Submit Expense Claim (UC45.8) is a kind of Record Ledger Entry (UC45.1), with the difference that the entry waits for approval.
+\end{itemize}
 
-\begin{figure}[H]
-\centering
-\resizebox{0.95\textwidth}{!}{\input{figures/usecase-m456}}
-\caption{Use-Case Diagram of Modules 4--6}\label{fig:uc-m456}
-\end{figure}
+\newcommand{\ucfig}[3]{\begin{figure}[H]\centering\scalebox{#2}{\input{figures/uc-#1}}\caption{#3}\label{fig:uc-#1}\figdesc{\ucdesc{#1}}\end{figure}}
+\newcommand{\ucdesc}[1]{\csname ucdesc@#1\endcsname}
+\expandafter\def\csname ucdesc@base\endcsname{Figure~\thefigure{} shows the 19 use cases (UC1--UC19) of the platform base: requesting and approving a company workspace, signing in, passwords, team accounts and the dashboard.}
+\expandafter\def\csname ucdesc@m1\endcsname{Figure~\thefigure{} shows the 9 use cases (UC20--UC28) of the booking engine. The AI message reader extends booking entry, and updating event progress includes a change of booking status.}
+\expandafter\def\csname ucdesc@m2\endcsname{Figure~\thefigure{} shows the 7 use cases (UC29--UC35) of QR inventory. The low-stock and missing-item alert extends both sending items out and recording their return.}
+\expandafter\def\csname ucdesc@m3\endcsname{Figure~\thefigure{} shows the 8 use cases (UC36--UC43) of face attendance. Every face check-in includes the liveness check, and deleting face data extends the staff profile when consent is withdrawn.}
+\expandafter\def\csname ucdesc@m4\endcsname{Figure~\thefigure{} shows the 16 use cases (UC44.1--UC44.16) of the WhatsApp concierge. A client message always has its language and intent worked out; answering, collecting details, handing off and stopping replies happen only when they apply.}
+\expandafter\def\csname ucdesc@m5\endcsname{Figure~\thefigure{} shows the 25 use cases (UC45.1--UC45.25) of the financial ledger. Recording an entry includes its type, party, history and anomaly score, and a staff expense claim is a special kind of ledger entry.}
+\expandafter\def\csname ucdesc@m6\endcsname{Figure~\thefigure{} shows the 17 use cases (UC46.1--UC46.17) of the fleet module. Positions from the driver's phone and from a GPS tracker both pass the same validity check before they are stored.}
+\expandafter\def\csname ucdesc@m712\endcsname{Figure~\thefigure{} shows the 6 use cases (UC47--UC52) of Modules 7 to 12, one per requirement FR47--FR52. They will be broken down further when those modules are specified in FYP-II.}
+
+Figure~\ref{fig:uc-base} covers the platform base, Figures~\ref{fig:uc-m1} to \ref{fig:uc-m6} cover Modules 1 to 6, and Figure~\ref{fig:uc-m712} covers the six planned modules.
+
+\ucfig{base}{0.78}{Use-Case Diagram of the Platform Base}
+\ucfig{m1}{0.78}{Use-Case Diagram of Module 1 (Event Booking)}
+\ucfig{m2}{0.78}{Use-Case Diagram of Module 2 (QR Inventory)}
+\ucfig{m3}{0.78}{Use-Case Diagram of Module 3 (Face Attendance)}
+\ucfig{m4}{0.78}{Use-Case Diagram of Module 4 (WhatsApp Concierge)}
+\begin{figure}[H]\centering\resizebox{!}{0.86\textheight}{\input{figures/uc-m5}}\caption{Use-Case Diagram of Module 5 (Financial Ledger)}\label{fig:uc-m5}\figdesc{\ucdesc{m5}}\end{figure}
+\ucfig{m6}{0.78}{Use-Case Diagram of Module 6 (Fleet Tracking)}
+\ucfig{m712}{0.78}{Use-Case Diagram of Modules 7--12 (Planned)}
+
+\input{chapters/ch4-traceability}
 
 \section{Use-Case Descriptions}\label{sec:ucdesc}
-A use-case description tells the story of one use case in steps: who takes part, what must be true before it starts, the normal flow, the other flows and what is true when it ends \cite{cockburn2001usecases}. The descriptions below follow the headings of the department format. Each one names the requirements it covers, so a reader can go from a use case to the requirement in \srsref{}. Eight use cases, one or two per module, are described in full: UC01, UC03, UC05, UC07, UC10, UC11, UC14 and UC17. The others in the diagrams follow the same pattern and are covered by their requirements and the screens in Chapter~\ref{ch:interfaces}.
+A use-case description tells the story of one use case in steps: who takes part, what must be true before it starts, the normal flow, the other flows and what is true when it ends \cite{cockburn2001usecases}. The descriptions below follow the headings of the department format. Eight use cases, one or two per module, are described in full: UC1, UC7, UC21, UC31, UC38, UC44.2, UC45.1 and UC46.16. Where a description also covers the use cases it includes or that extend it, such as UC22 within UC21, UC32 within UC31 and UC45.11 within UC45.1, its requirements line also lists their requirements. The rest follow the same pattern; Table~\ref{tab:trace} links each of them to its requirement and tables, and Chapter~\ref{ch:interfaces} shows their screens.
 
 \input{chapters/ch4-ucdesc}

@@ -1,7 +1,6 @@
-\section{Detailed Requirements of Modules 4--6}\label{sec:fr456}
-Modules 4, 5 and 6 form Increment 3, so their requirements are written out in full here. Each one refines a single line of Table~\ref{tab:fr} and keeps its number as a prefix: FR44.1--FR44.16 refine FR44, FR45.1--FR45.25 refine FR45, and FR46.1--FR46.17 refine FR46. The rules that Section~\ref{sec:nfr} sets for the whole system still apply to every one of them: each new table has row-level security, each route checks the caller's role, and nothing that commits the company happens without a person's approval.
+Modules 4, 5 and 6 form Increment 3, so their requirements are written out in full in the next three subsections. Each one refines a single line of Table~\ref{tab:fr} and keeps its number as a prefix: FR44.1--FR44.16 refine FR44, FR45.1--FR45.25 refine FR45, and FR46.1--FR46.17 refine FR46. The rules that Section~\ref{sec:nfr} sets for the whole system still apply to every one of them: each new table has row-level security, each route checks the caller's role, and nothing that commits the company happens without a person's approval.
 
-\subsection{Module 4: WhatsApp Event Concierge}
+\subsection{Module 4 Requirements: WhatsApp Event Concierge}\label{sec:fr44}
 The concierge answers clients on the company's own WhatsApp Business number. It works out the language and the intent of each message, answers questions from the company's knowledge base, collects the event details, and hands the conversation to staff whenever it cannot answer or the client is ready to book. Table~\ref{tab:fr44} lists its requirements.
 
 \begin{reqtable}{Detailed Requirements of Module 4 (WhatsApp Event Concierge)}{tab:fr44}
@@ -22,10 +21,10 @@ FR44.14 & The system shall provide a chat simulator in which staff can write as 
 FR44.15 & The system shall stop automatic replies to a client who sends STOP (or ``band karo''), and shall let the owner switch automatic replies off for the whole company, in which case every new message goes straight to the staff inbox.\\
 FR44.16 & The system shall let the owner delete a conversation and all of its messages.\\
 \end{reqtable}
-\subsection{Module 5: Financial Ledger with OCR and Anomaly Detection}
+\subsection{Module 5 Requirements: Financial Ledger}\label{sec:fr45}
 The ledger records money received and paid against events and people, keeps an audit trail of every change, reads receipts from photos and flags entries that look unusual for the accounts team to check. It records payments but does not move money, and it does not replace tax or payroll software. Table~\ref{tab:fr45} lists its requirements.
 
-\begin{reqtable}{Detailed Requirements of Module 5 (Financial Ledger with OCR and Anomaly Detection)}{tab:fr45}
+\begin{reqtable}{Detailed Requirements of Module 5 (Financial Ledger)}{tab:fr45}
 FR45.1 & The system shall let owners, managers and accounts staff record a ledger entry with a date, a type, an amount, a payment method, an optional reference number and a description.\\
 FR45.2 & The entry types shall be: client payment and client refund (money in and out for a booking), supplier bill, wage, salary, staff advance, fuel, petty cash, other income and other expense. Each type is either money in or money out.\\
 FR45.3 & Every entry shall name at least one person or party: the client, a staff member from the workforce registry (M3), or a supplier name. Client payments and refunds shall be linked to a booking, and the booking's client is filled in automatically. Wages, salaries and staff advances shall name a staff member.\\
@@ -54,10 +53,10 @@ FR45.25 & For bank transfers and wallet payments, an entry shall record the bank
 \end{reqtable}
 The access rights of Module 5 follow the roles of FR14. Owners and accounts staff can use every part of the module, including the currency setting and voiding entries. Managers can record and edit entries, approve claims, review flags and see reports, but cannot void entries or change the currency. Staff and drivers can submit and view only their own claims.
 
-\subsection{Module 6: Fleet Telemetry and Route Optimisation}
+\subsection{Module 6 Requirements: Fleet Telemetry and Routes}\label{sec:fr46}
 The fleet module keeps the company's vehicles and places, plans trips with several stops, shows each driver the next destination, tracks vehicles live while a trip is in progress, estimates arrival times and proposes routes for a day's deliveries. Turn-by-turn directions are left to the phone's own maps app, fuel logging belongs to the ledger of Module 5, and the allocation of vehicles across bookings belongs to Module 8. Table~\ref{tab:fr46} lists its requirements.
 
-\begin{reqtable}{Detailed Requirements of Module 6 (Fleet Telemetry and Route Optimisation)}{tab:fr46}
+\begin{reqtable}{Detailed Requirements of Module 6 (Fleet Telemetry and Routes)}{tab:fr46}
 FR46.1 & The system shall let owners and managers register vehicles with a name, registration (plate) number, type, load capacity in kilograms, a default driver and notes; shall refuse a plate number already registered in the same company; and shall let them deactivate a vehicle, after which it cannot be put on a new trip.\\
 FR46.2 & The system shall let owners and managers save places with a name, address, type and coordinates, chosen by clicking on the map, typed as latitude and longitude, or found by searching the map for an address. A place found or pinned while adding a stop to a trip shall be saved to the company's places. Coordinates outside the valid range shall be refused.\\
 FR46.3 & The system shall let owners and managers create a trip for a date with a vehicle, a driver (a user with the driver role), a start place, a planned start time and an ordered list of stops; each stop names a place and may name a booking, a time window and the minutes needed on site.\\
